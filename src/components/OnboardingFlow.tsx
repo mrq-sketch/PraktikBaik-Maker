@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, HardDrive, ShieldCheck } from 'lucide-react';
+import { HardDrive, ShieldCheck } from 'lucide-react';
 import { EDUCATIONAL_LEVELS } from '../services/defaults';
 import type { EducationalLevel, TeacherProfile } from '../types/praktika';
 import { FieldLabel, TextInput } from './ui';
@@ -75,8 +75,12 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
         {/* 1. Judul Utama */}
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B6EA0]/50 bg-[#204E7D] px-5 py-3.5 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#2878B5] text-white shrink-0">
-              <BookOpen className="h-5 w-5" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white p-0.5 shadow-xs shrink-0 overflow-hidden">
+              <img
+                src="/assets/aistudio/Open_Book_with_Teal_Sparkle_c3e9d654.png"
+                alt="Ikon Logo PRAKTIKA"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <span className="font-display text-xl font-bold tracking-tight text-white">
@@ -96,22 +100,31 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
 
         {/* Main 16:9 Two-Column Workspace */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-          {/* Left Column: Ucapan Selamat Datang & Privasi-Penyimpanan */}
+          {/* Left Column: Cover Logo + Ucapan Selamat Datang & Privasi-Penyimpanan */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-5">
-            <section className="flex-1 flex flex-col justify-center rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] p-6 sm:p-7 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#1E4976]">
-                Ruang Kerja Pendidik
-              </p>
-              <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#163A5F] text-balance">
-                Selamat Datang di PRAKTIKA!
-              </h1>
-              <p className="mt-2.5 text-base font-semibold text-[#134A7C]">
-                Pengalaman mengajar Anda di kelas layak untuk didokumentasikan.
-              </p>
-              <p className="mt-3.5 text-sm leading-relaxed text-[#163A5F]">
-                Platform pendamping digital bagi guru untuk mengidentifikasi, mendokumentasikan,
-                merefleksikan, dan membagikan praktik baik pembelajaran secara sistematis dan reflektif.
-              </p>
+            <section className="flex-1 flex flex-col overflow-hidden rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] shadow-sm">
+              <div className="flex items-center justify-center border-b border-[#8BB8DC]/60 bg-[#09315B] px-5 py-4">
+                <img
+                  src="/assets/aistudio/Praktika_Book_and_Sparkle_Logo_f5369a13.png"
+                  alt="Logo PRAKTIKA"
+                  className="h-14 w-auto max-w-full object-contain"
+                />
+              </div>
+              <div className="flex-1 flex flex-col justify-center p-6 sm:p-7">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1E4976]">
+                  Ruang Kerja Pendidik
+                </p>
+                <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#163A5F] text-balance">
+                  Selamat Datang di PRAKTIKA!
+                </h1>
+                <p className="mt-2.5 text-base font-semibold text-[#134A7C]">
+                  Pengalaman mengajar Anda di kelas layak untuk didokumentasikan.
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#163A5F]">
+                  Platform pendamping digital bagi guru untuk mengidentifikasi, mendokumentasikan,
+                  merefleksikan, dan membagikan praktik baik pembelajaran secara sistematis dan reflektif.
+                </p>
+              </div>
             </section>
 
             <section className="rounded-xl border border-[#3B6EA0]/60 bg-[#204E7D] p-5 space-y-2.5 shadow-sm">

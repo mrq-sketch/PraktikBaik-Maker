@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  BookOpen,
   CheckCircle2,
   Compass,
   Download,
@@ -91,8 +90,12 @@ export function AppShell({
             onClick={() => handleSelectNav('dashboard')}
             className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-white"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2878B5] text-white shrink-0">
-              <BookOpen className="h-4.5 w-4.5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-0.5 shrink-0 overflow-hidden">
+              <img
+                src="/assets/aistudio/Open_Book_with_Teal_Sparkle_c3e9d654.png"
+                alt="Logo PRAKTIKA"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <span className="block font-display text-lg font-bold leading-none tracking-tight text-white">
