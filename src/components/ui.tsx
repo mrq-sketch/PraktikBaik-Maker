@@ -137,7 +137,7 @@ export function FieldLabel({
         {label}
         {required && <span className="ml-1 text-[#D9534F]">*</span>}
       </label>
-      {hint && <p className="mt-0.5 text-xs leading-relaxed text-[#718096]">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs leading-relaxed text-[#4A5E73]">{hint}</p>}
     </div>
   );
 }
