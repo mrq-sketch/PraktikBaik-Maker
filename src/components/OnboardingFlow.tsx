@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { HardDrive, ShieldCheck } from 'lucide-react';
+import {
+  Building2,
+  HardDrive,
+  Mail,
+  MessageCircle,
+  ShieldCheck,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { EDUCATIONAL_LEVELS } from '../services/defaults';
 import type { EducationalLevel, TeacherProfile } from '../types/praktika';
 import { FieldLabel, TextInput } from './ui';
@@ -24,6 +32,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
   const [firstTitle, setFirstTitle] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [devModalOpen, setDevModalOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,10 +101,21 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
             </div>
           </div>
 
-          <label className="cursor-pointer rounded-lg border border-[#8BB8DC] bg-[#A9CEEA] px-4 py-2 text-xs sm:text-sm font-semibold text-[#163A5F] transition-colors hover:bg-[#BFDDF3] whitespace-nowrap shrink-0">
-            Pulihkan dari Cadangan JSON
-            <input type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
-          </label>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDevModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#8BB8DC]/70 bg-[#163A5F] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#102C48] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <UserCheck className="h-4 w-4 text-[#A9CEEA]" />
+              <span>Profil Pengembang</span>
+            </button>
+
+            <label className="cursor-pointer rounded-lg border border-[#8BB8DC] bg-[#A9CEEA] px-4 py-2 text-xs sm:text-sm font-semibold text-[#163A5F] transition-colors hover:bg-[#BFDDF3] whitespace-nowrap shrink-0">
+              Pulihkan dari Cadangan JSON
+              <input type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
+            </label>
+          </div>
         </header>
 
         {/* Main 16:9 Two-Column Workspace */}
@@ -289,6 +309,100 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
           </form>
         </div>
       </div>
+
+      {/* Modal Profil Pengembang */}
+      {devModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#091E34]/65 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dev-profile-title"
+          onClick={() => setDevModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-[#8BB8DC] bg-[#E8F2FA] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#BFD8ED] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#163A5F] text-white shrink-0">
+                  <UserCheck className="h-4 w-4 text-[#A9CEEA]" />
+                </div>
+                <div>
+                  <h2 id="dev-profile-title" className="text-base font-bold text-[#163A5F]">
+                    Profil Pengembang
+                  </h2>
+                  <p className="text-xs text-[#244A6E]">PRAKTIKA — Pendamping Praktik Baik Guru</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDevModalOpen(false)}
+                aria-label="Tutup profil pengembang"
+                className="rounded-lg p-1.5 text-[#163A5F]/70 hover:bg-[#A9CEEA]/50 hover:text-[#163A5F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border border-[#9EC3E2] bg-[#A9CEEA]/60 p-3.5">
+                <p className="text-xs font-medium text-[#1E4976]">Nama Pengembang</p>
+                <p className="mt-0.5 font-bold text-[#163A5F]">Qurrota A&apos;yun, M.Pd.</p>
+              </div>
+
+              <div className="rounded-lg border border-[#BFD8ED] bg-white p-3.5 flex items-start gap-2.5">
+                <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2878B5]" />
+                <div>
+                  <p className="text-xs font-medium text-[#4A5E73]">Instansi</p>
+                  <p className="mt-0.5 text-sm font-semibold text-[#163A5F]">
+                    SMP Pribadi Premiere, Kota Depok, Jawa Barat
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#BFD8ED] bg-white p-3.5 flex items-start gap-2.5">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#2878B5]" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#4A5E73]">Email</p>
+                  <a
+                    href="mailto:mrq@pribadipremiere.sch.id"
+                    className="mt-0.5 block truncate text-sm font-semibold text-[#2878B5] hover:underline"
+                  >
+                    mrq@pribadipremiere.sch.id
+                  </a>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#BFD8ED] bg-white p-3.5 flex items-start gap-2.5">
+                <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#258B70]" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-[#4A5E73]">Kontak WhatsApp</p>
+                  <a
+                    href="https://wa.me/628991636570"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-[#258B70] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1f765f]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>wa.me/628991636570</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-[#BFD8ED] pt-3">
+              <button
+                type="button"
+                onClick={() => setDevModalOpen(false)}
+                className="min-h-9 rounded-lg bg-[#163A5F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1e4d7d]"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
