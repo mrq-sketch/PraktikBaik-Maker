@@ -13,10 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import {
-  EVIDENCE_CATEGORIES,
-  RELATED_COMPONENTS,
-} from '../services/defaults';
+import { getRoleConfig } from '../services/roleConfig';
 import { triggerBlobDownload } from '../services/exportService';
 import {
   formatBytes,
@@ -27,11 +24,13 @@ import type {
   EvidenceCategory,
   EvidenceFileRecord,
   RelatedComponent,
+  UserRole,
 } from '../types/praktika';
 import { ConfirmDialog, EmptyStateCard, FieldLabel, TextArea, TextInput } from './ui';
 
 interface EvidenceViewProps {
   projectId: string;
+  role?: UserRole;
   evidence: EvidenceFileRecord[];
   totalStorageBytes: number;
   onUploadEvidence: (
@@ -90,12 +89,18 @@ function ImageThumbnail({
 }
 
 export function EvidenceView({
+  role,
   evidence,
   totalStorageBytes,
   onUploadEvidence,
   onUpdateEvidence,
   onDeleteEvidence,
 }: EvidenceViewProps) {
+  const roleMeta = getRoleConfig(role);
+  const categories = roleMeta.evidenceCategories;
+  const relatedComponents = roleMeta.relatedComponents;
+  const theme = roleMeta.theme;
+
   const [categoryFilter, setCategoryFilter] = useState<EvidenceCategory | 'all'>('all');
   const [viewMode, setViewMode] = useState<'gallery' | 'list'>('gallery');
   const [uploadCategory, setUploadCategory] = useState<EvidenceCategory>('implementation');
@@ -180,19 +185,14 @@ export function EvidenceView({
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B4690E]" />
           <div className="space-y-1 text-xs leading-relaxed text-[#243447]">
             <p className="font-semibold text-[#163A5F]">
-              Etika Privasi &amp; Keamanan Bukti Pembelajaran
+              Etika Privasi &amp; Keamanan Bukti ({roleMeta.label})
             </p>
-            <p>
-              Seluruh berkas disimpan secara lokal di peramban perangkat ini dan tidak pernah diunggah
-              otomatis ke internet. Samarkan nama lengkap, nomor induk, atau wajah peserta didik jika
-              diperlukan, pastikan izin penggunaan foto pembelajaran telah diperoleh, dan hindari
-              menampilkan data sensitif siswa pada laporan yang dibagikan ke publik.
-            </p>
+            <p>{roleMeta.evidencePrivacyText}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-[#243447] shrink-0">
-          <HardDrive className="h-4 w-4 text-[#2878B5]" />
+          <HardDrive className={`h-4 w-4 ${theme.accentText}`} />
           <span className="tabular-nums">
             Total Bukti: <strong>{formatBytes(storageInfo.evidenceBytes)}</strong>
             {storageInfo.quotaBytes ? ` / ${formatBytes(storageInfo.quotaBytes)}` : ''}
@@ -203,8 +203,8 @@ export function EvidenceView({
       {/* Upload Box */}
       <section className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-5">
         <div>
-          <h2 className="font-display text-lg font-bold text-[#163A5F]">
-            Unggah Bukti Praktik Baik
+          <h2 className={`font-display text-lg font-bold ${theme.headingText}`}>
+            Unggah Bukti Praktik Baik ({roleMeta.label})
           </h2>
           <p className="mt-0.5 text-xs text-[#718096]">
             Format yang didukung: JPG, JPEG, PNG, WebP, PDF, DOCX, XLSX (maksimal 25 MB per berkas).
@@ -229,7 +229,7 @@ export function EvidenceView({
               onChange={(e) => setUploadCategory(e.target.value as EvidenceCategory)}
               className="w-full min-h-10 rounded-lg border border-[#B4C1CD] bg-[#CFD8E0] px-3 py-2 text-sm text-[#163A5F] focus:border-[#163A5F] focus:bg-[#DCE4EB] focus:outline-none"
             >
-              {EVIDENCE_CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -245,7 +245,7 @@ export function EvidenceView({
               onChange={(e) => setUploadRelated(e.target.value as RelatedComponent)}
               className="w-full min-h-10 rounded-lg border border-[#B4C1CD] bg-[#CFD8E0] px-3 py-2 text-sm text-[#163A5F] focus:border-[#163A5F] focus:bg-[#DCE4EB] focus:outline-none"
             >
-              {RELATED_COMPONENTS.map((rc) => (
+              {relatedComponents.map((rc) => (
                 <option key={rc.value} value={rc.value}>
                   {rc.label}
                 </option>
@@ -259,7 +259,7 @@ export function EvidenceView({
               id="ev-desc"
               value={uploadDesc}
               onChange={(e) => setUploadDesc(e.target.value)}
-              placeholder="Contoh: Foto diskusi kelompok pertemuan ke-2"
+              placeholder="Contoh: Foto kegiatan / dokumen pendukung"
             />
           </div>
         </div>
@@ -273,8 +273,7 @@ export function EvidenceView({
               className="h-4 w-4 rounded border-[#E4EAF1] text-[#163A5F]"
             />
             <span>
-              Saya telah memeriksa bahwa informasi pribadi sensitif peserta didik tidak terlihat
-              secara terbuka.
+              Saya telah memeriksa bahwa informasi pribadi sensitif tidak terlihat secara terbuka.
             </span>
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -285,18 +284,17 @@ export function EvidenceView({
               className="h-4 w-4 rounded border-[#E4EAF1] text-[#163A5F]"
             />
             <span>
-              Untuk foto kegiatan siswa, saya memastikan penggunaannya sesuai persetujuan sekolah /
-              orang tua.
+              Untuk foto dokumentasi, saya memastikan penggunaannya sesuai persetujuan pihak terkait.
             </span>
           </label>
         </div>
 
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#163A5F]/40 bg-[#A9CEEA]/55 px-6 py-8 text-center transition-colors hover:bg-[#A9CEEA]/80">
-          <Upload className="h-6 w-6 text-[#163A5F]" />
-          <span className="mt-2 text-sm font-semibold text-[#163A5F]">
+        <label className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${theme.dropzone}`}>
+          <Upload className={`h-6 w-6 ${theme.heroTitle}`} />
+          <span className={`mt-2 text-sm font-semibold ${theme.heroTitle}`}>
             {uploading ? 'Menyimpan berkas ke penyimpanan lokal...' : 'Pilih Berkas untuk Diunggah'}
           </span>
-          <span className="mt-1 text-xs text-[#1E3A54]">
+          <span className={`mt-1 text-xs ${theme.heroBody}`}>
             Anda dapat memilih satu atau beberapa berkas sekaligus.
           </span>
           <input
@@ -320,13 +318,13 @@ export function EvidenceView({
             onClick={() => setCategoryFilter('all')}
             className={`min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               categoryFilter === 'all'
-                ? 'bg-[#163A5F] text-white'
+                ? theme.tabActive
                 : 'border border-[#E4EAF1] bg-white text-[#243447] hover:bg-[#F5F8FC]'
             }`}
           >
             Semua ({evidence.length})
           </button>
-          {EVIDENCE_CATEGORIES.map((c) => {
+          {categories.map((c) => {
             const count = evidence.filter((e) => e.category === c.value).length;
             const active = categoryFilter === c.value;
             return (
@@ -336,7 +334,7 @@ export function EvidenceView({
                 onClick={() => setCategoryFilter(c.value)}
                 className={`min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#163A5F] text-white'
+                    ? theme.tabActive
                     : 'border border-[#E4EAF1] bg-white text-[#243447] hover:bg-[#F5F8FC]'
                 }`}
               >
@@ -425,7 +423,7 @@ export function EvidenceView({
                           }
                           className="w-full rounded-lg border border-[#B4C1CD] bg-[#CFD8E0] px-2.5 py-1.5 text-xs text-[#163A5F] focus:border-[#163A5F] focus:outline-none"
                         >
-                          {EVIDENCE_CATEGORIES.map((c) => (
+                          {categories.map((c) => (
                             <option key={c.value} value={c.value}>
                               {c.label}
                             </option>
@@ -535,7 +533,7 @@ export function EvidenceView({
                               }
                               className="rounded-lg border border-[#B4C1CD] bg-[#CFD8E0] px-2.5 py-1.5 text-xs text-[#163A5F] focus:border-[#163A5F] focus:outline-none"
                             >
-                              {EVIDENCE_CATEGORIES.map((c) => (
+                              {categories.map((c) => (
                                 <option key={c.value} value={c.value}>
                                   {c.label}
                                 </option>
@@ -552,7 +550,7 @@ export function EvidenceView({
                               }
                               className="rounded-lg border border-[#B4C1CD] bg-[#CFD8E0] px-2.5 py-1.5 text-xs text-[#163A5F] focus:border-[#163A5F] focus:outline-none"
                             >
-                              {RELATED_COMPONENTS.map((rc) => (
+                              {relatedComponents.map((rc) => (
                                 <option key={rc.value} value={rc.value}>
                                   {rc.label}
                                 </option>

@@ -8,6 +8,7 @@ import type {
   ProjectBundle,
   ReflectionRecord,
   TeacherProfile,
+  UserRole,
 } from '../types/praktika';
 import {
   createDefaultSections,
@@ -81,6 +82,7 @@ export const storageService = {
   },
 
   async createProject(params: {
+    role?: UserRole;
     title: string;
     subject: string;
     educationalLevel: PracticeProject['educationalLevel'];

@@ -16,6 +16,8 @@ export type EducationalLevel =
   | 'SLB'
   | 'Lainnya';
 
+export type UserRole = 'guru' | 'kepala_sekolah' | 'mahasiswa';
+
 export type ProjectStatus = 'draft' | 'in_progress' | 'completed' | 'archived';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -43,6 +45,7 @@ export type RelatedComponent =
 
 export interface TeacherProfile {
   id: 'primary';
+  role?: UserRole;
   fullName: string;
   school: string;
   educationalLevel: EducationalLevel;
@@ -95,6 +98,7 @@ export interface DiscoverData {
 
 export interface PracticeProject {
   id: string;
+  role?: UserRole;
   title: string;
   subject: string;
   educationalLevel: EducationalLevel;

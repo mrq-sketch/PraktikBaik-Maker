@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
+  BookOpenCheck,
   Building2,
+  GraduationCap,
   HardDrive,
   Mail,
   MessageCircle,
@@ -9,7 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { EDUCATIONAL_LEVELS } from '../services/defaults';
-import type { EducationalLevel, TeacherProfile } from '../types/praktika';
+import { USER_ROLES, getRoleConfig } from '../services/roleConfig';
+import type { EducationalLevel, TeacherProfile, UserRole } from '../types/praktika';
 import { FieldLabel, TextInput } from './ui';
 
 interface OnboardingFlowProps {
@@ -20,7 +23,14 @@ interface OnboardingFlowProps {
   onRestoreBackup: (file: File) => Promise<void>;
 }
 
+const ROLE_ICONS: Record<UserRole, React.ComponentType<{ className?: string }>> = {
+  guru: GraduationCap,
+  kepala_sekolah: Building2,
+  mahasiswa: BookOpenCheck,
+};
+
 export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowProps) {
+  const [role, setRole] = useState<UserRole>('guru');
   const [fullName, setFullName] = useState('');
   const [school, setSchool] = useState('');
   const [educationalLevel, setEducationalLevel] = useState<EducationalLevel>('SD / MI');
@@ -34,10 +44,14 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
   const [submitting, setSubmitting] = useState(false);
   const [devModalOpen, setDevModalOpen] = useState(false);
 
+  const roleMeta = getRoleConfig(role);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !school.trim() || !subject.trim() || !city.trim() || !province.trim()) {
-      setError('Mohon lengkapi nama lengkap, sekolah, mata pelajaran, kota/kabupaten, dan provinsi.');
+      setError(
+        `Mohon lengkapi nama lengkap, ${roleMeta.profileLabels.schoolLabel.toLowerCase()}, ${roleMeta.profileLabels.subjectLabel.toLowerCase()}, kota/kabupaten, dan provinsi.`
+      );
       return;
     }
     setError('');
@@ -45,6 +59,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
     try {
       await onComplete(
         {
+          role,
           fullName: fullName.trim(),
           school: school.trim(),
           educationalLevel,
@@ -80,7 +95,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
 
   return (
     <div className="min-h-screen bg-[#163A5F] px-4 py-6 sm:px-6 lg:flex lg:items-center lg:justify-center lg:py-8">
-      <div className="mx-auto w-full max-w-[1160px] lg:aspect-video lg:flex lg:flex-col lg:justify-center gap-5 space-y-5 lg:space-y-0">
+      <div className="mx-auto w-full max-w-[1180px] lg:aspect-video lg:flex lg:flex-col lg:justify-center gap-4 space-y-4 lg:space-y-0">
         {/* 1. Judul Utama */}
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#3B6EA0]/50 bg-[#204E7D] px-5 py-3.5 shadow-sm">
           <div className="flex items-center gap-3">
@@ -96,7 +111,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                 PRAKTIKA
               </span>
               <p className="text-xs text-[#CFE5F7]">
-                Pendamping Praktik Baik Guru · Temukan. Dokumentasikan. Refleksikan. Bagikan.
+                Pendamping Praktik Baik Pendidikan · Temukan. Dokumentasikan. Refleksikan. Bagikan.
               </p>
             </div>
           </div>
@@ -119,35 +134,86 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
         </header>
 
         {/* Main 16:9 Two-Column Workspace */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-          {/* Left Column: Cover Logo + Ucapan Selamat Datang & Privasi-Penyimpanan */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
+          {/* Left Column: Cover Logo + Pilih Peran + Ucapan Selamat Datang & Privasi-Penyimpanan */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-4">
             <section className="flex-1 flex flex-col overflow-hidden rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] shadow-sm">
-              <div className="flex items-center justify-center border-b border-[#8BB8DC]/60 bg-[#09315B] px-5 py-4">
+              <div className="flex items-center justify-center border-b border-[#8BB8DC]/60 bg-[#09315B] px-5 py-3.5">
                 <img
                   src="/assets/aistudio/Praktika_Book_and_Sparkle_Logo_f5369a13.png"
                   alt="Logo PRAKTIKA"
-                  className="h-14 w-auto max-w-full object-contain"
+                  className="h-12 w-auto max-w-full object-contain"
                 />
               </div>
-              <div className="flex-1 flex flex-col justify-center p-6 sm:p-7">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#1E4976]">
-                  Ruang Kerja Pendidik
-                </p>
-                <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#163A5F] text-balance">
-                  Selamat Datang di PRAKTIKA!
-                </h1>
-                <p className="mt-2.5 text-base font-semibold text-[#134A7C]">
-                  Pengalaman mengajar Anda di kelas layak untuk didokumentasikan.
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#163A5F]">
-                  Platform pendamping digital bagi guru untuk mengidentifikasi, mendokumentasikan,
-                  merefleksikan, dan membagikan praktik baik pembelajaran secara sistematis dan reflektif.
-                </p>
+
+              <div className="flex-1 flex flex-col justify-between p-5 sm:p-6 space-y-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#1E4976]">
+                    Ruang Kerja Pendidik
+                  </p>
+                  <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#163A5F] text-balance">
+                    Selamat Datang di PRAKTIKA!
+                  </h1>
+                  <p className="mt-2 text-sm leading-relaxed text-[#134A7C] font-medium">
+                    {roleMeta.tagline}
+                  </p>
+                </div>
+
+                {/* Pilihan Status / Peran Pengguna */}
+                <div className="space-y-2 border-t border-[#163A5F]/15 pt-3.5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[#163A5F]">
+                    Pilih Status / Peran Anda:
+                  </p>
+                  <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Pilih status pengguna">
+                    {USER_ROLES.map((item) => {
+                      const Icon = ROLE_ICONS[item.id];
+                      const active = role === item.id;
+                      const itemTheme = getRoleConfig(item.id).theme;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            setRole(item.id);
+                            setError('');
+                          }}
+                          className={`flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#163A5F] ${
+                            active
+                              ? `border-transparent ${itemTheme.sidebarBg} text-white shadow-xs`
+                              : 'border-[#7BAAD0] bg-white/85 text-[#163A5F] hover:bg-white'
+                          }`}
+                        >
+                          <div
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
+                              active ? itemTheme.sidebarActiveNav : 'bg-[#D7EAF8] text-[#163A5F]'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : itemTheme.roleDot}`} />
+                              <p className="text-sm font-bold leading-tight">{item.label}</p>
+                            </div>
+                            <p
+                              className={`text-[11px] leading-snug ${
+                                active ? 'text-white/85' : 'text-[#244A6E]'
+                              }`}
+                            >
+                              {item.badgeDesc}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </section>
 
-            <section className="rounded-xl border border-[#3B6EA0]/60 bg-[#204E7D] p-5 space-y-2.5 shadow-sm">
+            <section className="rounded-xl border border-[#3B6EA0]/60 bg-[#204E7D] p-4 sm:p-5 space-y-2 shadow-sm">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <ShieldCheck className="h-4 w-4 text-[#A9CEEA] shrink-0" />
                 <span>Privasi &amp; Penyimpanan Lokal</span>
@@ -159,8 +225,8 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
               <div className="flex items-start gap-2 pt-0.5 text-xs leading-relaxed text-[#BFDDF3]">
                 <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A9CEEA]" />
                 <span>
-                  Seluruh profil, dokumentasi, dan berkas bukti tersimpan di peramban perangkat ini.
-                  Anda dapat membuat cadangan JSON kapan saja.
+                  Struktur dokumentasi otomatis menyesuaikan peran <strong>{roleMeta.label}</strong>{' '}
+                  dan dapat dicadangkan ke JSON kapan saja.
                 </span>
               </div>
             </section>
@@ -169,14 +235,21 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
           {/* Right Column: Identitas Profil */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-7 rounded-xl border border-[#9EC3E2] bg-[#E8F2FA] p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4"
+            className="lg:col-span-7 rounded-xl border border-[#9EC3E2] bg-[#E8F2FA] p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-3.5"
           >
-            <div className="space-y-4">
-              <div className="border-b border-[#BFD8ED] pb-3">
-                <h2 className="text-lg font-bold text-[#163A5F]">Identitas Profil Pendidik</h2>
-                <p className="mt-0.5 text-xs text-[#244A6E]">
-                  Digunakan untuk mempersonalisasi ruang kerja dan kop laporan Anda. Dapat diubah kapan saja.
-                </p>
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#BFD8ED] pb-2.5">
+                <div>
+                  <h2 className="text-lg font-bold text-[#163A5F]">
+                    {roleMeta.profileLabels.formTitle}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#244A6E]">
+                    Digunakan untuk mempersonalisasi struktur praktik baik dan kop laporan Anda.
+                  </p>
+                </div>
+                <span className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${roleMeta.theme.sidebarBg} text-white`}>
+                  Mode: {roleMeta.label}
+                </span>
               </div>
 
               {error && (
@@ -188,7 +261,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="onb-name" label="Nama Lengkap & Gelar" required />
                   <TextInput
@@ -200,10 +273,14 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                 </div>
 
                 <div>
-                  <FieldLabel htmlFor="onb-school" label="Sekolah / Satuan Pendidikan" required />
+                  <FieldLabel
+                    htmlFor="onb-school"
+                    label={roleMeta.profileLabels.schoolLabel}
+                    required
+                  />
                   <TextInput
                     id="onb-school"
-                    placeholder="Contoh: SDN 04 Menteng / SMKN 2"
+                    placeholder={roleMeta.profileLabels.schoolPlaceholder}
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
                   />
@@ -226,10 +303,14 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                 </div>
 
                 <div>
-                  <FieldLabel htmlFor="onb-subject" label="Mata Pelajaran / Bidang Ajar" required />
+                  <FieldLabel
+                    htmlFor="onb-subject"
+                    label={roleMeta.profileLabels.subjectLabel}
+                    required
+                  />
                   <TextInput
                     id="onb-subject"
-                    placeholder="Contoh: Guru Kelas IV / IPA"
+                    placeholder={roleMeta.profileLabels.subjectPlaceholder}
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                   />
@@ -256,11 +337,11 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                 </div>
               </div>
 
-              <div className="border-t border-[#BFD8ED] pt-3.5">
-                <p className="mb-2.5 text-xs font-semibold text-[#1E4976]">
+              <div className="border-t border-[#BFD8ED] pt-3">
+                <p className="mb-2 text-xs font-semibold text-[#1E4976]">
                   Kolom Opsional (Boleh dilewati dan diisi nanti)
                 </p>
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel htmlFor="onb-email" label="Alamat Email (Opsional)" />
                     <TextInput
@@ -272,10 +353,13 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                     />
                   </div>
                   <div>
-                    <FieldLabel htmlFor="onb-cohort" label="Angkatan / Kelompok (Opsional)" />
+                    <FieldLabel
+                      htmlFor="onb-cohort"
+                      label={roleMeta.profileLabels.cohortLabel}
+                    />
                     <TextInput
                       id="onb-cohort"
-                      placeholder="Contoh: Angkatan 3 - Kelas B"
+                      placeholder={roleMeta.profileLabels.cohortPlaceholder}
                       value={cohort}
                       onChange={(e) => setCohort(e.target.value)}
                     />
@@ -288,7 +372,7 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
                     />
                     <TextInput
                       id="onb-title"
-                      placeholder="Contoh: Kartu Tanya Terbuka untuk Meningkatkan Diskusi IPA"
+                      placeholder={roleMeta.profileLabels.firstTitlePlaceholder}
                       value={firstTitle}
                       onChange={(e) => setFirstTitle(e.target.value)}
                     />
@@ -297,13 +381,15 @@ export function OnboardingFlow({ onComplete, onRestoreBackup }: OnboardingFlowPr
               </div>
             </div>
 
-            <div className="flex items-center justify-end border-t border-[#BFD8ED] pt-3.5">
+            <div className="flex items-center justify-end border-t border-[#BFD8ED] pt-3">
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-10 rounded-lg bg-[#163A5F] px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1e4d7d] disabled:opacity-60 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2878B5]"
+                className={`min-h-10 rounded-lg px-6 py-2 text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2878B5] ${roleMeta.theme.primaryBtn}`}
               >
-                {submitting ? 'Menyiapkan Ruang Kerja...' : 'Masuk ke Ruang Kerja PRAKTIKA'}
+                {submitting
+                  ? 'Menyiapkan Ruang Kerja...'
+                  : `Masuk sebagai ${roleMeta.label}`}
               </button>
             </div>
           </form>

@@ -25,8 +25,8 @@ import type {
   TeacherProfile,
   TujuanContent,
 } from '../types/praktika';
-import { EVIDENCE_CATEGORIES, RELATED_COMPONENTS } from './defaults';
 import { formatDateID } from './progressService';
+import { getRoleConfig } from './roleConfig';
 
 export type ShareFormat = 'full' | 'onepage' | 'outline';
 
@@ -92,18 +92,21 @@ export function compileShareBlocks(input: ExportDocumentInput): {
   const hd = getSectionContent(sections, 'hasilDampak') as Partial<HasilDampakContent>;
   const bp = getSectionContent(sections, 'buktiPendukung') as Partial<BuktiPendukungContent>;
 
+  const roleMeta = getRoleConfig(project.role ?? profile?.role);
+  const roleLower = roleMeta.label.toLowerCase();
+
   const missingWarnings: string[] = [];
   if (!lb.narasiUtuh && !lb.situasiAwal && !lb.masalahSiswa) {
-    missingWarnings.push('Latar Belakang belum dilengkapi.');
+    missingWarnings.push(`${roleMeta.sectionMeta.latarBelakang.title} belum dilengkapi.`);
   }
   if (!tj.narasiUtuh && !tj.tujuanUtama) {
-    missingWarnings.push('Tujuan Praktik Baik belum dilengkapi.');
+    missingWarnings.push(`${roleMeta.sectionMeta.tujuan.title} belum dilengkapi.`);
   }
   if (!pp.pelaksanaanInti && !pp.persiapanPerencanaan) {
-    missingWarnings.push('Proses Pelaksanaan belum dilengkapi.');
+    missingWarnings.push(`${roleMeta.sectionMeta.prosesPelaksanaan.title} belum dilengkapi.`);
   }
   if (!hd.hasilLangsung && !hd.observasiGuru && !hd.perubahanPemahaman) {
-    missingWarnings.push('Hasil dan Dampak belum dilengkapi.');
+    missingWarnings.push(`${roleMeta.sectionMeta.hasilDampak.title} belum dilengkapi.`);
   }
   if (evidence.length === 0) {
     missingWarnings.push('Belum ada bukti pendukung yang diunggah.');
@@ -113,40 +116,41 @@ export function compileShareBlocks(input: ExportDocumentInput): {
   }
 
   const metadataLines = [
-    `Penyusun: ${profile?.fullName || '[Nama Guru Belum Diisi]'}`,
-    `Satuan Pendidikan: ${profile?.school || '[Sekolah Belum Diisi]'} (${project.educationalLevel})`,
-    `Mata Pelajaran / Bidang: ${project.subject}`,
+    `Penyusun: ${profile?.fullName || '[Nama Belum Diisi]'}`,
+    `Peran / Status: ${roleMeta.exportLabels.roleName}`,
+    `${roleMeta.profileLabels.schoolLabel}: ${profile?.school || '[Belum Diisi]'} (${project.educationalLevel})`,
+    `${roleMeta.profileLabels.subjectLabel}: ${project.subject}`,
     `Wilayah: ${[profile?.city, profile?.province].filter(Boolean).join(', ') || '-'}`,
     `Tanggal Penyusunan: ${formatDateID(new Date().toISOString())}`,
   ];
 
   const categoryLabel = (cat: string) =>
-    EVIDENCE_CATEGORIES.find((c) => c.value === cat)?.label || cat;
+    roleMeta.evidenceCategories.find((c) => c.value === cat)?.label || cat;
 
   const relatedComponentLabel = (rel: string) =>
-    RELATED_COMPONENTS.find((r) => r.value === rel)?.label || rel;
+    roleMeta.relatedComponents.find((r) => r.value === rel)?.label || rel;
 
   if (format === 'onepage') {
     const blocks: CompiledSectionBlock[] = [
       {
-        heading: '1. Masalah Pembelajaran di Kelas',
+        heading: roleMeta.exportLabels.onepageProblemHeading,
         paragraphs: [
           {
             text: textOrNotice(
               lb.masalahSiswa || lb.situasiAwal || project.discoverData.specificProblem,
-              '[Belum diisi oleh guru pada bagian Latar Belakang / Identifikasi]'
+              `[Belum diisi oleh ${roleLower} pada bagian ${roleMeta.sectionMeta.latarBelakang.title}]`
             ),
             isMissing: !(lb.masalahSiswa || lb.situasiAwal || project.discoverData.specificProblem),
           },
         ],
       },
       {
-        heading: '2. Strategi & Langkah Utama',
+        heading: roleMeta.exportLabels.onepageStrategyHeading,
         paragraphs: [
           {
             text: textOrNotice(
               project.discoverData.focusStatement || pp.pelaksanaanInti || pp.persiapanPerencanaan,
-              '[Belum diisi oleh guru pada bagian Strategi / Proses Pelaksanaan]'
+              `[Belum diisi oleh ${roleLower} pada bagian ${roleMeta.sectionMeta.prosesPelaksanaan.title}]`
             ),
             isMissing: !(
               project.discoverData.focusStatement ||
@@ -157,12 +161,12 @@ export function compileShareBlocks(input: ExportDocumentInput): {
         ],
       },
       {
-        heading: '3. Hasil dan Dampak Utama',
+        heading: roleMeta.exportLabels.onepageResultHeading,
         paragraphs: [
           {
             text: textOrNotice(
               hd.hasilLangsung || hd.perubahanPemahaman || hd.observasiGuru,
-              '[Belum diisi oleh guru pada bagian Hasil dan Dampak]'
+              `[Belum diisi oleh ${roleLower} pada bagian ${roleMeta.sectionMeta.hasilDampak.title}]`
             ),
             isMissing: !(hd.hasilLangsung || hd.perubahanPemahaman || hd.observasiGuru),
           },
@@ -174,7 +178,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
           {
             text: textOrNotice(
               reflection?.keyLessons || reflection?.whatWorkedWell,
-              '[Belum diisi oleh guru pada Studio Refleksi]'
+              `[Belum diisi oleh ${roleLower} pada Studio Refleksi]`
             ),
             isMissing: !(reflection?.keyLessons || reflection?.whatWorkedWell),
           },
@@ -200,7 +204,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
 
     return {
       title: project.title,
-      subtitle: 'Ringkasan Praktik Baik Satu Halaman',
+      subtitle: `Ringkasan Praktik Baik Satu Halaman (${roleMeta.label})`,
       metadataLines,
       missingWarnings,
       blocks,
@@ -210,10 +214,10 @@ export function compileShareBlocks(input: ExportDocumentInput): {
   if (format === 'outline') {
     const blocks: CompiledSectionBlock[] = [
       {
-        heading: 'Salindia 1 — Konteks & Latar Belakang Masalah',
+        heading: roleMeta.exportLabels.slide1Title,
         paragraphs: [
           {
-            label: 'Situasi Awal Kelas',
+            label: 'Kondisi Awal',
             text: textOrNotice(
               lb.situasiAwal || project.discoverData.initialCondition,
               '[Lengkapi situasi awal kelas]'
@@ -231,7 +235,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
         ],
       },
       {
-        heading: 'Salindia 2 — Strategi & Tujuan Praktik Baik',
+        heading: roleMeta.exportLabels.slide2Title,
         paragraphs: [
           {
             label: 'Pernyataan Fokus',
@@ -252,7 +256,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
         ],
       },
       {
-        heading: 'Salindia 3 — Pelaksanaan di Kelas',
+        heading: roleMeta.exportLabels.slide3Title,
         paragraphs: [
           {
             label: 'Persiapan Kunci',
@@ -270,7 +274,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
         ],
       },
       {
-        heading: 'Salindia 4 — Hasil Nyata & Bukti',
+        heading: roleMeta.exportLabels.slide4Title,
         paragraphs: [
           {
             label: 'Perubahan yang Teramati',
@@ -293,7 +297,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
         ],
       },
       {
-        heading: 'Salindia 5 — Refleksi Jujur & Pembelajaran bagi Rekan Guru',
+        heading: roleMeta.exportLabels.slide5Title,
         paragraphs: [
           {
             label: 'Keberhasilan & Kendala',
@@ -311,7 +315,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
             isMissing: !(reflection?.whatWorkedWell || reflection?.challengesEncountered),
           },
           {
-            label: 'Pesan / Pelajaran untuk Guru Lain',
+            label: 'Pesan / Pelajaran untuk Dibagikan',
             text: textOrNotice(
               [reflection?.keyLessons, reflection?.willDevelopFurther].filter(Boolean).join(' '),
               '[Lengkapi pembelajaran utama untuk dibagikan]'
@@ -324,7 +328,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
 
     return {
       title: project.title,
-      subtitle: 'Kerangka Paparan Berbagi Praktik Baik',
+      subtitle: `Kerangka Paparan Berbagi Praktik Baik (${roleMeta.label})`,
       metadataLines,
       missingWarnings,
       blocks,
@@ -332,71 +336,72 @@ export function compileShareBlocks(input: ExportDocumentInput): {
   }
 
   // Format A: Full Practice Report
+  const missingPlaceholder = `[Belum diisi oleh ${roleLower}]`;
   const blocks: CompiledSectionBlock[] = [
     {
-      heading: 'A. Latar Belakang Praktik Baik',
+      heading: roleMeta.exportLabels.fullSecA,
       paragraphs: [
         ...(lb.narasiUtuh
           ? [{ label: 'Narasi Utama', text: lb.narasiUtuh }]
           : []),
         {
-          label: 'Situasi Awal Kelas',
-          text: textOrNotice(lb.situasiAwal, '[Belum diisi oleh guru]'),
+          label: 'Kondisi Awal',
+          text: textOrNotice(lb.situasiAwal, missingPlaceholder),
           isMissing: !lb.situasiAwal,
         },
         {
-          label: 'Permasalahan yang Dialami Siswa',
-          text: textOrNotice(lb.masalahSiswa, '[Belum diisi oleh guru]'),
+          label: roleMeta.exportLabels.lb2ExportLabel,
+          text: textOrNotice(lb.masalahSiswa, missingPlaceholder),
           isMissing: !lb.masalahSiswa,
         },
         {
-          label: 'Alasan Guru Melakukan Perubahan',
-          text: textOrNotice(lb.alasanPerubahan, '[Belum diisi oleh guru]'),
+          label: roleMeta.exportLabels.lb3ExportLabel,
+          text: textOrNotice(lb.alasanPerubahan, missingPlaceholder),
           isMissing: !lb.alasanPerubahan,
         },
         {
           label: 'Bukti Awal Masalah',
-          text: textOrNotice(lb.buktiMasalah, '[Belum diisi oleh guru]'),
+          text: textOrNotice(lb.buktiMasalah, missingPlaceholder),
           isMissing: !lb.buktiMasalah,
         },
       ],
     },
     {
-      heading: 'B. Tujuan Praktik Baik',
+      heading: roleMeta.exportLabels.fullSecB,
       paragraphs: [
         ...(tj.narasiUtuh ? [{ label: 'Rumusan Tujuan Utuh', text: tj.narasiUtuh }] : []),
         {
           label: 'Tujuan Utama',
-          text: textOrNotice(tj.tujuanUtama, '[Belum diisi oleh guru]'),
+          text: textOrNotice(tj.tujuanUtama, missingPlaceholder),
           isMissing: !tj.tujuanUtama,
         },
         {
-          label: 'Perilaku / Hasil Belajar yang Ditingkatkan',
-          text: textOrNotice(tj.perilakuAtauHasil, '[Belum diisi oleh guru]'),
+          label: 'Perubahan / Target Kinerja yang Ditingkatkan',
+          text: textOrNotice(tj.perilakuAtauHasil, missingPlaceholder),
           isMissing: !tj.perilakuAtauHasil,
         },
         {
           label: 'Indikator Pengamatan Keberhasilan',
-          text: textOrNotice(tj.indikatorKetercapaian, '[Belum diisi oleh guru]'),
+          text: textOrNotice(tj.indikatorKetercapaian, missingPlaceholder),
           isMissing: !tj.indikatorKetercapaian,
         },
       ],
     },
     {
-      heading: 'C. Proses Pelaksanaan',
+      heading: roleMeta.exportLabels.fullSecC,
       paragraphs: [
         {
-          label: '1. Persiapan (Perencanaan, Sumber Belajar, Materi, Pengelompokan)',
+          label: `1. ${roleMeta.docFields.ppGroupA.replace(/^A\.\s*/, '')}`,
           text: textOrNotice(
             [
-              pp.persiapanPerencanaan && `Perencanaan: ${pp.persiapanPerencanaan}`,
-              pp.persiapanSumberBelajar && `Sumber belajar: ${pp.persiapanSumberBelajar}`,
-              pp.persiapanMateri && `Materi ajar: ${pp.persiapanMateri}`,
-              pp.persiapanPengelompokan && `Pengelompokan siswa: ${pp.persiapanPengelompokan}`,
+              pp.persiapanPerencanaan && `${roleMeta.docFields.pp1}: ${pp.persiapanPerencanaan}`,
+              pp.persiapanSumberBelajar && `${roleMeta.docFields.pp2}: ${pp.persiapanSumberBelajar}`,
+              pp.persiapanMateri && `${roleMeta.docFields.pp3}: ${pp.persiapanMateri}`,
+              pp.persiapanPengelompokan && `${roleMeta.docFields.pp4}: ${pp.persiapanPengelompokan}`,
             ]
               .filter(Boolean)
               .join('\n'),
-            '[Belum diisi oleh guru]'
+            missingPlaceholder
           ),
           isMissing: !(
             pp.persiapanPerencanaan ||
@@ -406,71 +411,71 @@ export function compileShareBlocks(input: ExportDocumentInput): {
           ),
         },
         {
-          label: '2. Pelaksanaan (Kegiatan Awal, Inti, serta Peran Guru & Siswa)',
+          label: `2. ${roleMeta.docFields.ppGroupB.replace(/^B\.\s*/, '')}`,
           text: textOrNotice(
             [
-              pp.pelaksanaanAwal && `Kegiatan awal: ${pp.pelaksanaanAwal}`,
-              pp.pelaksanaanInti && `Kegiatan inti: ${pp.pelaksanaanInti}`,
-              pp.peranGuruDanSiswa && `Peran guru & siswa: ${pp.peranGuruDanSiswa}`,
+              pp.pelaksanaanAwal && `${roleMeta.docFields.pp5}: ${pp.pelaksanaanAwal}`,
+              pp.pelaksanaanInti && `${roleMeta.docFields.pp6}: ${pp.pelaksanaanInti}`,
+              pp.peranGuruDanSiswa && `${roleMeta.docFields.pp7}: ${pp.peranGuruDanSiswa}`,
             ]
               .filter(Boolean)
               .join('\n'),
-            '[Belum diisi oleh guru]'
+            missingPlaceholder
           ),
           isMissing: !(pp.pelaksanaanAwal || pp.pelaksanaanInti || pp.peranGuruDanSiswa),
         },
         {
-          label: '3. Evaluasi dan Penyesuaian di Lapangan',
+          label: `3. ${roleMeta.docFields.ppGroupC.replace(/^C\.\s*/, '')}`,
           text: textOrNotice(
             [
-              pp.evaluasiTerjadi && `Hal yang terjadi saat pelaksanaan: ${pp.evaluasiTerjadi}`,
-              pp.penyesuaianDilakukan && `Penyesuaian yang dilakukan: ${pp.penyesuaianDilakukan}`,
+              pp.evaluasiTerjadi && `${roleMeta.docFields.pp8}: ${pp.evaluasiTerjadi}`,
+              pp.penyesuaianDilakukan && `${roleMeta.docFields.pp9}: ${pp.penyesuaianDilakukan}`,
             ]
               .filter(Boolean)
               .join('\n'),
-            '[Belum diisi oleh guru]'
+            missingPlaceholder
           ),
           isMissing: !(pp.evaluasiTerjadi || pp.penyesuaianDilakukan),
         },
       ],
     },
     {
-      heading: 'D. Hasil dan Dampak',
+      heading: roleMeta.exportLabels.fullSecD,
       paragraphs: [
         {
-          label: 'Hasil Pembelajaran Langsung',
-          text: textOrNotice(hd.hasilLangsung, '[Belum diisi oleh guru]'),
+          label: 'Capaian Langsung yang Terlihat',
+          text: textOrNotice(hd.hasilLangsung, missingPlaceholder),
           isMissing: !hd.hasilLangsung,
         },
         {
-          label: 'Perubahan Partisipasi Siswa',
-          text: textOrNotice(hd.perubahanPartisipasi, '[Belum diisi oleh guru]'),
+          label: 'Perubahan Partisipasi / Kolaborasi',
+          text: textOrNotice(hd.perubahanPartisipasi, missingPlaceholder),
           isMissing: !hd.perubahanPartisipasi,
         },
         {
-          label: 'Perubahan Pemahaman Siswa',
-          text: textOrNotice(hd.perubahanPemahaman, '[Belum diisi oleh guru]'),
+          label: 'Perkembangan Pemahaman / Mutu Pelaksanaan',
+          text: textOrNotice(hd.perubahanPemahaman, missingPlaceholder),
           isMissing: !hd.perubahanPemahaman,
         },
         {
-          label: 'Karya atau Capaian Siswa',
-          text: textOrNotice(hd.karyaAtauCapaianSiswa, '[Belum diisi oleh guru]'),
+          label: roleMeta.exportLabels.hd4ExportLabel,
+          text: textOrNotice(hd.karyaAtauCapaianSiswa, missingPlaceholder),
           isMissing: !hd.karyaAtauCapaianSiswa,
         },
         {
-          label: 'Observasi Guru',
-          text: textOrNotice(hd.observasiGuru, '[Belum diisi oleh guru]'),
+          label: roleMeta.exportLabels.hd5ExportLabel,
+          text: textOrNotice(hd.observasiGuru, missingPlaceholder),
           isMissing: !hd.observasiGuru,
         },
         {
-          label: 'Hasil atau Dampak Tak Terduga',
+          label: 'Temuan atau Dampak Tak Terduga',
           text: textOrNotice(hd.dampakTakTerduga, '[Tidak ada catatan / belum diisi]'),
           isMissing: !hd.dampakTakTerduga,
         },
       ],
     },
     {
-      heading: 'E. Daftar Bukti Pendukung',
+      heading: roleMeta.exportLabels.fullSecE,
       paragraphs: [
         ...(bp.ringkasanKeterkaitan
           ? [{ label: 'Keterkaitan Bukti dengan Dokumentasi', text: bp.ringkasanKeterkaitan }]
@@ -485,7 +490,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
       ],
     },
     {
-      heading: 'F. Refleksi dan Rencana Perbaikan (Apa? Lalu Apa? Selanjutnya?)',
+      heading: roleMeta.exportLabels.fullSecF,
       paragraphs: [
         {
           label: 'Hal yang Berjalan Baik (Keberhasilan)',
@@ -520,7 +525,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
           ),
         },
         {
-          label: 'Pembelajaran Guru (Lalu Apa?)',
+          label: roleMeta.exportLabels.refLessonLabel,
           text: textOrNotice(
             [reflection?.keyLessons, reflection?.wouldDoDifferently].filter(Boolean).join(' '),
             '[Belum diisi pada Studio Refleksi]'
@@ -551,7 +556,7 @@ export function compileShareBlocks(input: ExportDocumentInput): {
 
   return {
     title: project.title,
-    subtitle: 'Laporan Lengkap Praktik Baik Pembelajaran',
+    subtitle: `Laporan Lengkap Praktik Baik (${roleMeta.label})`,
     metadataLines,
     missingWarnings,
     blocks,

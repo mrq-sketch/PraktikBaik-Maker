@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { formatDateTimeID } from '../services/progressService';
+import { getRoleConfig } from '../services/roleConfig';
 import type {
   NavSection,
   PracticeProject,
@@ -46,7 +47,7 @@ const NAV_ITEMS: Array<{
   { id: 'dashboard', label: 'Dasbor', icon: LayoutDashboard },
   { id: 'discover', label: '01. Identifikasi', sublabel: 'Temukan Praktik', icon: Compass },
   { id: 'document', label: '02. Dokumentasi', sublabel: 'Susun Dokumentasi', icon: FileText },
-  { id: 'evidence', label: '03. Bukti Kelas', sublabel: 'Kelola Bukti', icon: ImageIcon },
+  { id: 'evidence', label: '03. Bukti Praktik', sublabel: 'Kelola Bukti', icon: ImageIcon },
   { id: 'reflect', label: '04. Refleksi', sublabel: 'Studio Refleksi', icon: MessageSquareQuote },
   { id: 'share', label: '05. Berbagi', sublabel: 'Bagikan & Kirim', icon: Share2 },
   { id: 'portfolio', label: 'Portofolio Saya', sublabel: 'Proyek & Cadangan', icon: FolderKanban },
@@ -56,7 +57,7 @@ const PAGE_TITLES: Record<NavSection, string> = {
   dashboard: 'Dasbor Utama',
   discover: '01. Identifikasi — Temukan Praktik Baik',
   document: '02. Dokumentasi — Penyusunan Praktik Baik',
-  evidence: '03. Bukti Kelas — Pengelola Bukti',
+  evidence: '03. Bukti Praktik — Pengelola Bukti',
   reflect: '04. Refleksi — Studio Refleksi',
   share: '05. Berbagi — Studio Berbagi & Persiapan Fasilitator',
   portfolio: 'Portofolio & Manajemen Data Lokal',
@@ -76,13 +77,18 @@ export function AppShell({
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const activeRole = activeProject?.role ?? profile.role ?? 'guru';
+  const roleMeta = getRoleConfig(activeRole);
+  const profileRoleMeta = getRoleConfig(profile.role);
+  const theme = roleMeta.theme;
+
   const handleSelectNav = (id: NavSection) => {
     onNavigate(id);
     setMobileMenuOpen(false);
   };
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col justify-between bg-[#163A5F] text-white border-r border-[#102C48]">
+    <div className={`flex h-full flex-col justify-between ${theme.sidebarBg} text-white border-r ${theme.sidebarBorder} transition-colors duration-200`}>
       <div>
         <div className="flex items-center justify-between px-5 py-5 border-b border-white/12">
           <button
@@ -102,7 +108,7 @@ export function AppShell({
                 PRAKTIKA
               </span>
               <span className="mt-0.5 block text-[11px] text-white/75">
-                Pendamping Praktik Baik Guru
+                Mode: {roleMeta.label}
               </span>
             </div>
           </button>
@@ -120,7 +126,12 @@ export function AppShell({
         {/* Active project summary */}
         <div className="px-4 pt-4 pb-2">
           <div className="rounded-lg bg-white/10 px-3.5 py-3 border border-white/15">
-            <p className="text-[11px] font-medium text-white/70">Proyek Aktif</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium text-white/70">Proyek Aktif</p>
+              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${theme.sidebarBadge}`}>
+                {roleMeta.label}
+              </span>
+            </div>
             <p className="mt-0.5 truncate text-xs font-semibold text-white">
               {activeProject ? activeProject.title : 'Belum ada proyek aktif'}
             </p>
@@ -144,13 +155,13 @@ export function AppShell({
                 onClick={() => handleSelectNav(item.id)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors min-h-10 focus-visible:outline-2 focus-visible:outline-white ${
                   active
-                    ? 'bg-[#2878B5] text-white'
+                    ? theme.sidebarActiveNav
                     : 'text-white/90 hover:bg-white/10'
                 }`}
               >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-white' : 'text-[#89C4F4]'
+                    active ? 'text-white' : theme.sidebarIcon
                   }`}
                 />
                 <div className="min-w-0 flex-1">
@@ -181,11 +192,13 @@ export function AppShell({
             setMobileMenuOpen(false);
             onEditProfile();
           }}
-          title="Buka & Ubah Profil Guru"
+          title={`Buka & Ubah Profil ${profileRoleMeta.label}`}
           className="flex w-full items-center justify-between gap-2.5 rounded-lg bg-white/10 px-3 py-2.5 text-left transition-colors hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-white"
         >
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-white/70">Profil Guru</p>
+            <p className="text-[11px] font-medium text-white/70">
+              Profil {profileRoleMeta.label}
+            </p>
             <p className="truncate text-sm font-semibold text-white">{profile.fullName}</p>
             <p className="truncate text-xs text-white/75">
               {profile.school} · {profile.educationalLevel}
@@ -210,7 +223,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#76ABAE] lg:flex">
+    <div className={`min-h-screen ${theme.workspaceBg} transition-colors duration-200 lg:flex`}>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-[260px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen no-print">
         {renderSidebarContent()}
@@ -220,7 +233,7 @@ export function AppShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden no-print">
           <div
-            className="fixed inset-0 bg-[#163A5F]/40"
+            className={`fixed inset-0 ${theme.mobileOverlay}`}
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 w-[272px] max-w-[85vw] h-full">
@@ -243,7 +256,7 @@ export function AppShell({
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-sm font-semibold text-[#163A5F] sm:text-base">
+              <h1 className={`truncate font-display text-sm font-semibold sm:text-base ${theme.headingText}`}>
                 {PAGE_TITLES[activeNav]}
               </h1>
               <p className="truncate text-xs text-[#718096]">
@@ -287,9 +300,9 @@ export function AppShell({
             <button
               type="button"
               onClick={onQuickBackup}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E4EAF1] bg-white px-3 py-1.5 text-xs font-medium text-[#163A5F] transition-colors hover:bg-[#F5F8FC] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2878B5]"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E4EAF1] bg-white px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[#F5F8FC] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2878B5] ${theme.headingText}`}
             >
-              <Download className="h-3.5 w-3.5 text-[#2878B5]" />
+              <Download className={`h-3.5 w-3.5 ${theme.accentText}`} />
               <span>Cadangkan</span>
             </button>
 

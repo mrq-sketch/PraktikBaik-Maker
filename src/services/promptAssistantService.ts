@@ -6,6 +6,7 @@ import type {
   ReflectionRecord,
   TeacherProfile,
 } from '../types/praktika';
+import { getRoleConfig } from './roleConfig';
 
 export type AssistantActionId =
   | 'improve_clarity'
@@ -31,7 +32,7 @@ export const ASSISTANT_ACTIONS: AssistantActionMeta[] = [
     id: 'specific_objectives',
     label: 'Pertajam Tujuan Spesifik',
     description:
-      'Membantu menyusun tujuan praktik baik agar lebih konkret, teramati, dan terukur sesuai konteks kelas.',
+      'Membantu menyusun tujuan praktik baik agar lebih konkret, teramati, dan terukur sesuai konteks nyata Anda.',
   },
   {
     id: 'review_documentation',
@@ -53,21 +54,16 @@ export const ASSISTANT_ACTIONS: AssistantActionMeta[] = [
   },
 ];
 
-const STRICT_GUARDRAILS = `ATURAN WAJIB UNTUK ASISTEN AI:
-1. JANGAN PERNAH mengarang data siswa, angka statistik, persentase nilai, atau kutipan hasil belajar baru.
-2. JANGAN menciptakan bukti fiktif. Gunakan hanya fakta yang tertulis di draf guru.
-3. Pisahkan dengan jelas mana FAKTA PENGAMATAN dan mana INTERPRETASI GURU.
+function getGuardrails(roleLabel: string): string {
+  const roleLower = roleLabel.toLowerCase();
+  return `ATURAN WAJIB UNTUK ASISTEN AI:
+1. JANGAN PERNAH mengarang data, angka statistik, persentase nilai, atau kutipan hasil baru.
+2. JANGAN menciptakan bukti fiktif. Gunakan hanya fakta yang tertulis di draf ${roleLower}.
+3. Pisahkan dengan jelas mana FAKTA PENGAMATAN dan mana INTERPRETASI PENULIS.
 4. Tandai klaim yang belum memiliki bukti pendukung dengan catatan [Perlu Bukti Pendukung].
-5. Pertahankan suara asli, konteks kelas, dan bahasa guru—jangan mengubahnya menjadi teks kaku atau terlalu akademis.
-6. JANGAN menggantikan refleksi pribadi guru dengan pernyataan generik; berikan pertanyaan pemantik agar guru menjawab sendiri.`;
-
-const SECTION_LABELS: Record<DocumentationSectionKey, string> = {
-  latarBelakang: 'Latar Belakang',
-  tujuan: 'Tujuan Praktik Baik',
-  prosesPelaksanaan: 'Proses Pelaksanaan',
-  hasilDampak: 'Hasil dan Dampak',
-  buktiPendukung: 'Bukti Pendukung',
-};
+5. Pertahankan suara asli, konteks nyata, dan gaya bahasa ${roleLower}—jangan mengubahnya menjadi teks kaku atau terlalu akademis.
+6. JANGAN menggantikan refleksi pribadi ${roleLower} dengan pernyataan generik; berikan pertanyaan pemantik agar penulis menjawab sendiri.`;
+}
 
 function summarizeSectionText(
   sections: DocumentationSectionRecord[],
@@ -93,10 +89,15 @@ export function buildContextualPrompt(params: {
   const { action, activeSectionKey = 'latarBelakang', profile, project, sections, evidence, reflection } =
     params;
 
-  const contextHeader = `KONTEKS PRAKTIK BAIK GURU:
-- Nama Guru: ${profile?.fullName || '(Belum diisi)'}
-- Sekolah / Jenjang: ${profile?.school || '-'} (${project.educationalLevel})
-- Mata Pelajaran / Bidang: ${project.subject}
+  const roleMeta = getRoleConfig(project.role ?? profile?.role);
+  const roleLower = roleMeta.label.toLowerCase();
+  const guardrails = getGuardrails(roleMeta.label);
+
+  const contextHeader = `KONTEKS PRAKTIK BAIK (${roleMeta.label.toUpperCase()}):
+- Peran Pengguna: ${roleMeta.label} (${roleMeta.shortDesc})
+- Nama Penyusun: ${profile?.fullName || '(Belum diisi)'}
+- ${roleMeta.profileLabels.schoolLabel}: ${profile?.school || '-'} (${project.educationalLevel})
+- ${roleMeta.profileLabels.subjectLabel}: ${project.subject}
 - Judul Proyek: ${project.title}
 - Jumlah Bukti Tersimpan: ${evidence.length} berkas (${
     evidence.map((e) => `${e.fileName} [${e.category}]`).join(', ') || 'belum ada berkas'
@@ -105,39 +106,39 @@ export function buildContextualPrompt(params: {
   switch (action) {
     case 'improve_clarity': {
       const activeText = summarizeSectionText(sections, activeSectionKey);
-      return `Anda adalah editor pendamping penulisan praktik baik guru yang suportif.
+      return `Anda adalah editor pendamping penulisan praktik baik bagi ${roleLower} yang suportif.
 
-${STRICT_GUARDRAILS}
+${guardrails}
 
 ${contextHeader}
 
-DRAF BAGIAN YANG SEDANG DIEDIT (${SECTION_LABELS[activeSectionKey]}):
+DRAF BAGIAN YANG SEDANG DIEDIT (${roleMeta.sectionMeta[activeSectionKey].title}):
 ${activeText}
 
 TUGAS ANDA:
-1. Berikan versi perbaikan alur paragraf dalam bahasa Indonesia yang jernih, runtut, dan natural dengan tetap mempertahankan seluruh fakta asli guru.
-2. Jika ada bagian penting yang masih kosong atau samar, tandai dengan [Lengkapi bagian ini berdasarkan pengalaman nyata di kelas]—jangan mengarang isinya.
-3. Berikan 2–3 saran singkat perbaikan struktur kalimat agar mudah dibaca guru lain.`;
+1. Berikan versi perbaikan alur paragraf dalam bahasa Indonesia yang jernih, runtut, dan natural dengan tetap mempertahankan seluruh fakta asli penulis.
+2. Jika ada bagian penting yang masih kosong atau samar, tandai dengan [Lengkapi bagian ini berdasarkan pengalaman nyata Anda]—jangan mengarang isinya.
+3. Berikan 2–3 saran singkat perbaikan struktur kalimat agar mudah dibaca rekan sejawat.`;
     }
 
     case 'specific_objectives': {
       const lbText = summarizeSectionText(sections, 'latarBelakang');
       const tjText = summarizeSectionText(sections, 'tujuan');
-      return `Anda adalah pendamping kurikulum yang membantu guru merumuskan tujuan pembelajaran secara spesifik dan realistis.
+      return `Anda adalah pendamping penulisan praktik baik yang membantu ${roleLower} merumuskan tujuan secara spesifik dan realistis.
 
-${STRICT_GUARDRAILS}
+${guardrails}
 
 ${contextHeader}
 
-LATAR BELAKANG MASALAH:
+${roleMeta.sectionMeta.latarBelakang.title.toUpperCase()}:
 ${lbText}
 
-DRAF TUJUAN SAAT INI:
+DRAF ${roleMeta.sectionMeta.tujuan.title.toUpperCase()} SAAT INI:
 ${tjText}
 
 TUGAS ANDA:
-1. Evaluasi apakah draf tujuan sudah nyambung dengan masalah di latar belakang dan dapat diamati secara nyata di kelas.
-2. Susun 2 alternatif rumusan tujuan yang lebih spesifik dan dapat diamati (menggunakan kata kerja operasional serta indikator pengamatan), dengan menandai [sesuaikan angka/indikator nyata Anda] jika guru belum mencantumkan ukuran spesifik.
+1. Evaluasi apakah draf tujuan sudah nyambung dengan masalah di latar belakang dan dapat diamati secara nyata di lapangan.
+2. Susun 2 alternatif rumusan tujuan yang lebih spesifik dan dapat diamati (menggunakan kata kerja operasional serta indikator pengamatan), dengan menandai [sesuaikan angka/indikator nyata Anda] jika penulis belum mencantumkan ukuran spesifik.
 3. Jelaskan bukti sederhana apa yang dapat menunjukkan tujuan tersebut tercapai atau belum tercapai.`;
     }
 
@@ -145,12 +146,12 @@ TUGAS ANDA:
       const fullDoc = (
         ['latarBelakang', 'tujuan', 'prosesPelaksanaan', 'hasilDampak'] as DocumentationSectionKey[]
       )
-        .map((k) => `### ${SECTION_LABELS[k].toUpperCase()}\n${summarizeSectionText(sections, k)}`)
+        .map((k) => `### ${roleMeta.sectionMeta[k].title.toUpperCase()}\n${summarizeSectionText(sections, k)}`)
         .join('\n\n');
 
-      return `Anda adalah penelaah sejawat praktik baik pembelajaran yang konstruktif.
+      return `Anda adalah penelaah sejawat praktik baik (${roleMeta.label}) yang konstruktif.
 
-${STRICT_GUARDRAILS}
+${guardrails}
 
 ${contextHeader}
 
@@ -158,9 +159,9 @@ RINGKASAN ISI DOKUMENTASI:
 ${fullDoc}
 
 TUGAS ANDA:
-1. Periksa konsistensi benang merah antara Masalah (Latar Belakang) -> Tujuan -> Langkah Pelaksanaan -> Hasil dan Dampak.
+1. Periksa konsistensi benang merah antara Masalah (${roleMeta.sectionMeta.latarBelakang.title}) -> Tujuan -> Pelaksanaan -> Hasil dan Dampak.
 2. Identifikasi klaim keberhasilan yang belum didukung fakta atau masih berupa asumsi, lalu beri tanda [Perlu Bukti / Perlu Penjelasan Proses].
-3. Berikan daftar periksa konkret bagian mana yang paling kuat dan bagian mana yang masih perlu dilengkapi oleh guru sendiri.`;
+3. Berikan daftar periksa konkret bagian mana yang paling kuat dan bagian mana yang masih perlu dilengkapi oleh ${roleLower} sendiri.`;
     }
 
     case 'help_reflect': {
@@ -169,53 +170,53 @@ TUGAS ANDA:
         ? [
             `Keberhasilan: ${reflection.whatWorkedWell || '-'}`,
             `Kendala: ${reflection.challengesEncountered || '-'}`,
-            `Dampak Siswa: ${reflection.studentImpact || '-'}`,
-            `Pembelajaran Guru: ${reflection.keyLessons || '-'}`,
+            `Dampak yang Teramati: ${reflection.studentImpact || '-'}`,
+            `Pembelajaran ${roleMeta.label}: ${reflection.keyLessons || '-'}`,
             `Rencana Perbaikan: ${reflection.willImprove || '-'}`,
           ].join('\n')
         : '(Belum ada catatan refleksi)';
 
-      return `Anda adalah fasilitator refleksi pembelajaran dengan kerangka APA? — LALU APA? — SELANJUTNYA?.
+      return `Anda adalah fasilitator refleksi praktik baik (${roleMeta.label}) dengan kerangka APA? — LALU APA? — SELANJUTNYA?.
 
-${STRICT_GUARDRAILS}
+${guardrails}
 
 ${contextHeader}
 
 CATATAN HASIL & DAMPAK:
 ${hdText}
 
-CATATAN REFLEKSI GURU SAAT INI:
+CATATAN REFLEKSI SAAT INI:
 ${refText}
 
 TUGAS ANDA:
-1. Jangan menuliskan jawaban refleksi untuk menggantikan suara guru.
+1. Jangan menuliskan jawaban refleksi untuk menggantikan suara ${roleLower}.
 2. Ajukan 5 pertanyaan pemantik yang tajam namun suportif untuk menggali kendala nyata, alasan mengapa strategi bekerja/kurang bekerja, dan tindak lanjut realistis.
-3. Soroti sisi positif maupun tantangan yang tersirat dari catatan guru sebagai bahan perenungan lanjutan.`;
+3. Soroti sisi positif maupun tantangan yang tersirat dari catatan penulis sebagai bahan perenungan lanjutan.`;
     }
 
     case 'missing_evidence': {
       const lbText = summarizeSectionText(sections, 'latarBelakang');
       const ppText = summarizeSectionText(sections, 'prosesPelaksanaan');
       const hdText = summarizeSectionText(sections, 'hasilDampak');
-      return `Anda adalah asisten verifikasi bukti dokumentasi praktik baik.
+      return `Anda adalah asisten verifikasi bukti dokumentasi praktik baik (${roleMeta.label}).
 
-${STRICT_GUARDRAILS}
+${guardrails}
 
 ${contextHeader}
 
-LATAR BELAKANG:
+${roleMeta.sectionMeta.latarBelakang.title.toUpperCase()}:
 ${lbText}
 
-PROSES PELAKSANAAN:
+${roleMeta.sectionMeta.prosesPelaksanaan.title.toUpperCase()}:
 ${ppText}
 
-HASIL DAN DAMPAK:
+${roleMeta.sectionMeta.hasilDampak.title.toUpperCase()}:
 ${hdText}
 
 TUGAS ANDA:
-1. Bandingkan setiap pernyataan/klaim di atas dengan daftar berkas bukti yang sudah diunggah guru.
-2. Sebutkan secara spesifik klaim mana yang sudah ada buktinya dan klaim mana yang masih memerlukan bukti pendukung tambahan (misalnya: foto proses, contoh karya siswa sebelum/sesudah, atau catatan observasi).
-3. Ingatkan guru untuk tetap menjaga privasi siswa (menyamarkan nama atau wajah jika diperlukan) sebelum melampirkan bukti.`;
+1. Bandingkan setiap pernyataan/klaim di atas dengan daftar berkas bukti yang sudah diunggah.
+2. Sebutkan secara spesifik klaim mana yang sudah ada buktinya dan klaim mana yang masih memerlukan bukti pendukung tambahan sesuai peran ${roleLower}.
+3. Ingatkan penulis untuk tetap menjaga privasi data peserta didik, guru, maupun warga sekolah sebelum melampirkan bukti.`;
     }
   }
 }

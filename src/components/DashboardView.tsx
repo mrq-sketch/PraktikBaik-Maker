@@ -14,11 +14,9 @@ import {
   MessageSquareQuote,
   Share2,
 } from 'lucide-react';
-import {
-  DOCUMENTATION_SECTION_META,
-  HELPFUL_TIPS,
-} from '../services/defaults';
+import { HELPFUL_TIPS } from '../services/defaults';
 import { formatDateTimeID } from '../services/progressService';
+import { getRoleConfig } from '../services/roleConfig';
 import type {
   DocumentationSectionKey,
   NavSection,
@@ -55,6 +53,9 @@ export function DashboardView({
   onQuickBackup,
 }: DashboardViewProps) {
   const [tipIndex, setTipIndex] = useState(0);
+  const activeRole = activeProject?.role ?? profile.role ?? 'guru';
+  const roleMeta = getRoleConfig(activeRole);
+  const theme = roleMeta.theme;
 
   const stages = [
     {
@@ -104,18 +105,18 @@ export function DashboardView({
       {!activeProject ? (
         <div className="space-y-5">
           <section className="rounded-xl border border-[#E4EAF1] bg-white p-6">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#163A5F] text-balance">
+            <h2 className={`font-display text-2xl font-bold tracking-tight text-balance ${theme.headingText}`}>
               Selamat beraktivitas, {profile.fullName}!
             </h2>
             <p className="mt-1 text-sm text-[#718096]">
-              Mari ubah pengalaman mengajar di kelas menjadi praktik baik yang bermakna dan dapat dibagikan.
+              {roleMeta.tagline}
             </p>
           </section>
 
           <EmptyStateCard
             icon={<Compass className="h-7 w-7" />}
             title="Belum Ada Proyek Praktik Baik"
-            description="Mulailah dengan mencatat satu pengalaman mengajar yang paling berkesan di kelas Anda. Anda dapat melengkapinya bertahap."
+            description="Mulailah dengan mencatat satu pengalaman bermakna sesuai peran Anda. Anda dapat melengkapinya bertahap."
             actionLabel="Mulai Proyek Pertama"
             onAction={onCreateNewProject}
           />
@@ -123,13 +124,16 @@ export function DashboardView({
       ) : (
         <>
           {/* 1. Hero Workspace Card: Greeting + Active Project + Primary Actions */}
-          <section className="rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] p-6 space-y-5">
+          <section className={`rounded-xl border p-6 space-y-5 transition-colors ${theme.heroBox}`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="font-display text-xl font-bold tracking-tight text-[#163A5F] sm:text-2xl text-balance">
+                <p className={`text-xs font-semibold uppercase tracking-wide ${theme.heroKicker}`}>
+                  {roleMeta.label} · {roleMeta.shortDesc}
+                </p>
+                <h2 className={`mt-0.5 font-display text-xl font-bold tracking-tight sm:text-2xl text-balance ${theme.heroTitle}`}>
                   Selamat beraktivitas, {profile.fullName}!
                 </h2>
-                <p className="mt-0.5 text-sm text-[#1E3A54]">
+                <p className={`mt-0.5 text-sm ${theme.heroBody}`}>
                   Lanjutkan dokumentasi praktik baik Anda secara bertahap dan reflektif.
                 </p>
               </div>
@@ -138,15 +142,15 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={onCreateNewProject}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#8BB8DC] bg-white px-3.5 py-2 text-xs font-medium text-[#163A5F] hover:bg-[#F5F8FC] whitespace-nowrap"
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium whitespace-nowrap ${theme.heroButtonSecondary}`}
                 >
-                  <FolderPlus className="h-4 w-4 text-[#2878B5]" />
+                  <FolderPlus className={`h-4 w-4 ${theme.heroButtonSecondaryIcon}`} />
                   <span>Proyek Baru</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('document')}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#163A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#1e4d7d] whitespace-nowrap"
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap ${theme.primaryBtn}`}
                 >
                   <span>Lanjutkan Proyek</span>
                   <ArrowRight className="h-4 w-4" />
@@ -154,53 +158,53 @@ export function DashboardView({
               </div>
             </div>
 
-            <div className="border-t border-[#163A5F]/15 pt-5 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+            <div className={`border-t pt-5 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center ${theme.heroDivider}`}>
               <div className="lg:col-span-7 space-y-1.5">
-                <p className="text-xs text-[#1E3A54] tabular-nums">
-                  Proyek Aktif · Diperbarui {formatDateTimeID(activeProject.updatedAt)}
+                <p className={`text-xs tabular-nums ${theme.heroBody}`}>
+                  Proyek Aktif ({roleMeta.label}) · Diperbarui {formatDateTimeID(activeProject.updatedAt)}
                 </p>
-                <h3 className="font-display text-lg font-bold text-[#163A5F] text-balance">
+                <h3 className={`font-display text-lg font-bold text-balance ${theme.heroTitle}`}>
                   {activeProject.title}
                 </h3>
-                <p className="text-xs text-[#1E3A54]">
+                <p className={`text-xs ${theme.heroBody}`}>
                   {activeProject.subject} · {activeProject.educationalLevel} ·{' '}
-                  <span className="font-semibold text-[#163A5F]">
+                  <span className={`font-semibold ${theme.heroTitle}`}>
                     {STATUS_LABELS[activeProject.status]}
                   </span>
                 </p>
                 {activeProject.discoverData.focusStatement && (
-                  <p className="pt-1 text-sm leading-relaxed text-[#163A5F]">
+                  <p className={`pt-1 text-sm leading-relaxed ${theme.heroTitle}`}>
                     &ldquo;{activeProject.discoverData.focusStatement}&rdquo;
                   </p>
                 )}
               </div>
 
-              <div className="lg:col-span-5 rounded-lg bg-white/80 p-4 space-y-3 border border-white">
+              <div className="lg:col-span-5 rounded-lg bg-white/85 p-4 space-y-3 border border-white">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="text-[#1E3A54] font-medium">Kemajuan Proyek</span>
-                    <span className="font-mono font-semibold text-[#163A5F] tabular-nums">
+                    <span className={`font-medium ${theme.heroBody}`}>Kemajuan Proyek</span>
+                    <span className={`font-mono font-semibold tabular-nums ${theme.heroTitle}`}>
                       {progress.overallPercent}% selesai
                     </span>
                   </div>
-                  <ProgressBar value={progress.overallPercent} tone="navy" />
+                  <ProgressBar value={progress.overallPercent} tone={theme.progressTone} />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs">
                   <button
                     type="button"
                     onClick={() => onNavigate('evidence')}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#163A5F] hover:text-[#2878B5] hover:underline whitespace-nowrap"
+                    className={`inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap ${theme.heroTitle}`}
                   >
-                    <ImageIcon className="h-3.5 w-3.5 text-[#2878B5]" />
+                    <ImageIcon className={`h-3.5 w-3.5 ${theme.heroButtonSecondaryIcon}`} />
                     <span>Kelola Bukti ({progress.evidenceCount})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('share')}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#163A5F] hover:text-[#2878B5] hover:underline whitespace-nowrap"
+                    className={`inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap ${theme.heroTitle}`}
                   >
-                    <FileText className="h-3.5 w-3.5 text-[#2878B5]" />
+                    <FileText className={`h-3.5 w-3.5 ${theme.heroButtonSecondaryIcon}`} />
                     <span>Pratinjau Laporan</span>
                   </button>
                   {!lastBackupAt && (
@@ -233,18 +237,18 @@ export function DashboardView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="font-mono text-xs font-semibold text-[#2878B5] tabular-nums">
+                        <span className={`font-mono text-xs font-semibold tabular-nums ${theme.accentText}`}>
                           {stage.num}. {stage.name}
                         </span>
                         <p className="mt-0.5 text-xs text-[#718096]">{stage.day}</p>
                       </div>
-                      <Icon className="h-4 w-4 text-[#718096] group-hover:text-[#163A5F]" />
+                      <Icon className="h-4 w-4 text-[#718096] group-hover:text-[#243447]" />
                     </div>
 
                     <div className="mt-4">
                       <ProgressBar
                         value={stage.percent}
-                        tone={isDone ? 'teal' : 'blue'}
+                        tone={isDone ? 'teal' : theme.progressTone}
                         showLabel
                       />
                     </div>
@@ -258,21 +262,21 @@ export function DashboardView({
           <section className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#163A5F]">
-                  Lima Komponen Dokumentasi
+                <h3 className={`text-base font-semibold ${theme.headingText}`}>
+                  Lima Komponen Dokumentasi ({roleMeta.label})
                 </h3>
                 <p className="text-xs text-[#718096]">
                   Klik salah satu komponen untuk langsung menyuntingnya.
                 </p>
               </div>
-              <span className="font-mono text-xs font-medium text-[#2878B5] tabular-nums">
+              <span className={`font-mono text-xs font-medium tabular-nums ${theme.accentText}`}>
                 {progress.documentPercent}% rata-rata
               </span>
             </div>
 
             <div className="divide-y divide-[#E4EAF1]">
               {docKeys.map((key) => {
-                const meta = DOCUMENTATION_SECTION_META[key];
+                const meta = roleMeta.sectionMeta[key];
                 const pct = progress.sectionCompletion[key];
                 const isComplete = pct >= 80;
                 return (

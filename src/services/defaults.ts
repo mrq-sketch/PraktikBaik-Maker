@@ -14,6 +14,7 @@ import type {
   ReflectionRecord,
   RelatedComponent,
   TujuanContent,
+  UserRole,
 } from '../types/praktika';
 
 export const EDUCATIONAL_LEVELS: EducationalLevel[] = [
@@ -307,6 +308,7 @@ export function createEmptyReflection(projectId: string): ReflectionRecord {
 }
 
 export function createProjectRecord(params: {
+  role?: UserRole;
   title: string;
   subject: string;
   educationalLevel: EducationalLevel;
@@ -315,6 +317,7 @@ export function createProjectRecord(params: {
   const now = new Date().toISOString();
   return {
     id: generateId(),
+    role: params.role || 'guru',
     title: params.title.trim() || 'Praktik Baik Pembelajaran Baru',
     subject: params.subject.trim() || 'Mata Pelajaran Umum',
     educationalLevel: params.educationalLevel,

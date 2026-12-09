@@ -170,12 +170,20 @@ export function ProgressBar({
   showLabel = false,
 }: {
   value: number;
-  tone?: 'navy' | 'blue' | 'teal';
+  tone?: 'navy' | 'blue' | 'teal' | 'maroon' | 'forest';
   showLabel?: boolean;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const color =
-    tone === 'teal' ? 'bg-[#258B70]' : tone === 'navy' ? 'bg-[#163A5F]' : 'bg-[#2878B5]';
+    tone === 'teal'
+      ? 'bg-[#258B70]'
+      : tone === 'navy'
+      ? 'bg-[#163A5F]'
+      : tone === 'maroon'
+      ? 'bg-[#5B1722]'
+      : tone === 'forest'
+      ? 'bg-[#14422D]'
+      : 'bg-[#2878B5]';
 
   return (
     <div className="flex items-center gap-3">

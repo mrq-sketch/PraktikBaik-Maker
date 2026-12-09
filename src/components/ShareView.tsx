@@ -16,6 +16,7 @@ import {
   exportPracticeDocx,
   exportPracticePdf,
 } from '../services/exportService';
+import { getRoleConfig } from '../services/roleConfig';
 import type {
   AppSettings,
   DocumentationSectionRecord,
@@ -48,17 +49,17 @@ const FORMAT_OPTIONS: Array<{
   {
     id: 'full',
     title: 'A. Laporan Praktik Baik Lengkap',
-    desc: 'Memuat profil guru, lima komponen dokumentasi, daftar bukti, serta refleksi lengkap.',
+    desc: 'Memuat identitas penyusun, lima komponen dokumentasi, daftar bukti, serta refleksi lengkap.',
   },
   {
     id: 'onepage',
     title: 'B. Ringkasan Satu Halaman',
-    desc: 'Ringkasan padat berisi masalah kelas, strategi, hasil utama, refleksi, dan sorotan bukti.',
+    desc: 'Ringkasan padat berisi tantangan/masalah utama, strategi, hasil, refleksi, dan sorotan bukti.',
   },
   {
     id: 'outline',
     title: 'C. Kerangka Paparan Berbagi',
-    desc: 'Susunan 5 salindia presentasi untuk sesi berbagi dengan rekan guru atau diskusi pelatihan.',
+    desc: 'Susunan 5 salindia presentasi untuk sesi berbagi dengan rekan sejawat, forum profesi, atau pembimbing.',
   },
 ];
 
@@ -133,24 +134,30 @@ export function ShareView({
     window.print();
   };
 
+  const roleMeta = getRoleConfig(project.role ?? profile.role);
+  const theme = roleMeta.theme;
+
   const completenessChecklist = [
-    { label: 'Profil Pendidik Lengkap', done: Boolean(profile.fullName && profile.school) },
+    { label: `Profil ${roleMeta.label} Lengkap`, done: Boolean(profile.fullName && profile.school) },
     { label: 'Judul & Fokus Proyek (Identifikasi)', done: progress.discoverPercent >= 50 },
     {
-      label: 'Komponen 1: Latar Belakang',
+      label: `Komponen 1: ${roleMeta.sectionMeta.latarBelakang.title}`,
       done: progress.sectionCompletion.latarBelakang >= 50,
     },
-    { label: 'Komponen 2: Tujuan', done: progress.sectionCompletion.tujuan >= 50 },
     {
-      label: 'Komponen 3: Proses Pelaksanaan',
+      label: `Komponen 2: ${roleMeta.sectionMeta.tujuan.title}`,
+      done: progress.sectionCompletion.tujuan >= 50,
+    },
+    {
+      label: `Komponen 3: ${roleMeta.sectionMeta.prosesPelaksanaan.title}`,
       done: progress.sectionCompletion.prosesPelaksanaan >= 50,
     },
     {
-      label: 'Komponen 4: Hasil dan Dampak',
+      label: `Komponen 4: ${roleMeta.sectionMeta.hasilDampak.title}`,
       done: progress.sectionCompletion.hasilDampak >= 50,
     },
     { label: 'Bukti Pendukung Terunggah', done: evidence.length > 0 },
-    { label: 'Refleksi Pembelajaran (Hari 3)', done: progress.reflectPercent >= 50 },
+    { label: 'Refleksi Praktik Baik', done: progress.reflectPercent >= 50 },
   ];
 
   return (
@@ -163,7 +170,7 @@ export function ShareView({
             onClick={() => setSubTab('studio')}
             className={`min-h-9 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               subTab === 'studio'
-                ? 'bg-[#163A5F] text-white'
+                ? theme.tabActive
                 : 'text-[#243447] hover:bg-[#F5F8FC]'
             }`}
           >
@@ -174,7 +181,7 @@ export function ShareView({
             onClick={() => setSubTab('facilitator')}
             className={`min-h-9 rounded-lg px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               subTab === 'facilitator'
-                ? 'bg-[#163A5F] text-white'
+                ? theme.tabActive
                 : 'text-[#243447] hover:bg-[#F5F8FC]'
             }`}
           >
@@ -182,7 +189,7 @@ export function ShareView({
           </button>
         </div>
 
-        <span className="rounded-lg bg-white/90 px-3 py-1.5 text-xs font-medium text-[#163A5F]">
+        <span className={`rounded-lg bg-white/90 px-3 py-1.5 text-xs font-medium ${theme.headingText}`}>
           Dokumen disusun langsung dari data yang Anda tulis tanpa fabrikasi.
         </span>
       </div>
@@ -201,14 +208,16 @@ export function ShareView({
                     onClick={() => setFormat(opt.id)}
                     className={`rounded-xl border p-4 text-left transition-colors ${
                       active
-                        ? 'border-[#163A5F] bg-[#A9CEEA]'
+                        ? theme.heroBox
                         : 'border-[#E4EAF1] bg-white hover:bg-[#F5F8FC]'
                     }`}
                   >
-                    <p className="text-sm font-semibold text-[#163A5F]">{opt.title}</p>
+                    <p className={`text-sm font-semibold ${active ? theme.heroTitle : theme.headingText}`}>
+                      {opt.title}
+                    </p>
                     <p
                       className={`mt-1 text-xs leading-relaxed ${
-                        active ? 'text-[#1E3A54]' : 'text-[#718096]'
+                        active ? theme.heroBody : 'text-[#718096]'
                       }`}
                     >
                       {opt.desc}
@@ -241,7 +250,7 @@ export function ShareView({
                   type="button"
                   onClick={() => handleExportPdf()}
                   disabled={exporting !== null}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#163A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#1e4d7d] disabled:opacity-60 whitespace-nowrap"
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-60 whitespace-nowrap ${theme.primaryBtn}`}
                 >
                   <FileDown className="h-4 w-4" />
                   <span>{exporting === 'pdf' ? 'Membuat PDF...' : 'Ekspor PDF'}</span>
@@ -250,7 +259,7 @@ export function ShareView({
                   type="button"
                   onClick={() => handleExportDocx()}
                   disabled={exporting !== null}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#2878B5] bg-white px-4 py-2 text-xs font-medium text-[#2878B5] hover:bg-[#2878B5]/5 disabled:opacity-60 whitespace-nowrap"
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium disabled:opacity-60 whitespace-nowrap ${theme.accentOutlineBtn}`}
                 >
                   <FileText className="h-4 w-4" />
                   <span>{exporting === 'docx' ? 'Membuat DOCX...' : 'Ekspor DOCX'}</span>
@@ -338,23 +347,23 @@ export function ShareView({
             {/* Left: Profile, Project & Completeness Check */}
             <div className="lg:col-span-7 space-y-6">
               <section className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-4">
-                <h3 className="text-base font-semibold text-[#163A5F]">
+                <h3 className={`text-base font-semibold ${theme.headingText}`}>
                   1. Ringkasan Peserta &amp; Proyek
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                  <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3">
-                    <p className="text-[#1E3A54]">Nama Peserta</p>
-                    <p className="mt-0.5 font-semibold text-[#163A5F]">{profile.fullName}</p>
+                  <div className={`rounded-lg border p-3 ${theme.softBox}`}>
+                    <p className={theme.heroBody}>Nama Penyusun ({roleMeta.label})</p>
+                    <p className={`mt-0.5 font-semibold ${theme.heroTitle}`}>{profile.fullName}</p>
                   </div>
-                  <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3">
-                    <p className="text-[#1E3A54]">Satuan Pendidikan</p>
-                    <p className="mt-0.5 font-semibold text-[#163A5F]">
+                  <div className={`rounded-lg border p-3 ${theme.softBox}`}>
+                    <p className={theme.heroBody}>{roleMeta.profileLabels.schoolLabel}</p>
+                    <p className={`mt-0.5 font-semibold ${theme.heroTitle}`}>
                       {profile.school} ({profile.educationalLevel})
                     </p>
                   </div>
-                  <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3 sm:col-span-2">
-                    <p className="text-[#1E3A54]">Judul Praktik Baik</p>
-                    <p className="mt-0.5 font-semibold text-[#163A5F]">{project.title}</p>
+                  <div className={`rounded-lg border p-3 sm:col-span-2 ${theme.softBox}`}>
+                    <p className={theme.heroBody}>Judul Praktik Baik</p>
+                    <p className={`mt-0.5 font-semibold ${theme.heroTitle}`}>{project.title}</p>
                   </div>
                 </div>
 
@@ -499,7 +508,7 @@ export function ShareView({
                     )}&body=${encodeURIComponent(
                       `Yth. ${settings.facilitatorName || 'Fasilitator'},\n\nBerikut saya lampirkan dokumentasi praktik baik pembelajaran berjudul "${project.title}" dari ${profile.fullName} (${profile.school}).\n\nCatatan: Mohon pastikan berkas PDF/DOCX telah dilampirkan sebelum mengirim email ini.`
                     )}`}
-                    className="flex w-full min-h-10 items-center justify-center gap-2 rounded-lg bg-[#163A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#1e4d7d]"
+                    className={`flex w-full min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium ${theme.primaryBtn}`}
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>Buka Aplikasi Email untuk Mengirim</span>

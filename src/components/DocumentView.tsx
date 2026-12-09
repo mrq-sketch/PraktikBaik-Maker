@@ -10,11 +10,8 @@ import {
   Lightbulb,
   Link2,
 } from 'lucide-react';
-import {
-  DOCUMENTATION_SECTION_META,
-  ILLUSTRATION_EXAMPLES,
-  createEmptySectionContent,
-} from '../services/defaults';
+import { createEmptySectionContent } from '../services/defaults';
+import { getRoleConfig } from '../services/roleConfig';
 import type {
   BuktiPendukungContent,
   DocumentationContentMap,
@@ -73,6 +70,10 @@ export function DocumentView({
   const [rightPane, setRightPane] = useState<'preview' | 'assistant'>('preview');
   const [showExample, setShowExample] = useState(false);
 
+  const roleMeta = getRoleConfig(project.role ?? profile?.role);
+  const fields = roleMeta.docFields;
+  const theme = roleMeta.theme;
+
   const sectionMap = useMemo(() => {
     const m = new Map<DocumentationSectionKey, DocumentationSectionRecord>();
     sections.forEach((s) => m.set(s.sectionKey, s));
@@ -124,15 +125,16 @@ export function DocumentView({
     });
   };
 
-  const activeMeta = DOCUMENTATION_SECTION_META[activeKey];
+  const activeMeta = roleMeta.sectionMeta[activeKey];
+  const linkableComponents = roleMeta.relatedComponents.filter((c) => c.value !== 'umum');
 
   return (
     <div className="space-y-6">
       {/* Component Tabs */}
-      <div className="rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] p-2">
+      <div className={`rounded-xl border p-2 transition-colors ${theme.heroBox}`}>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
           {SECTION_KEYS.map((key) => {
-            const meta = DOCUMENTATION_SECTION_META[key];
+            const meta = roleMeta.sectionMeta[key];
             const pct = progress.sectionCompletion[key];
             const active = activeKey === key;
             return (
@@ -141,16 +143,16 @@ export function DocumentView({
                 type="button"
                 onClick={() => setActiveKey(key)}
                 className={`rounded-lg px-3 py-2.5 text-left transition-colors ${
-                  active ? 'bg-[#163A5F] text-white' : 'text-[#163A5F] hover:bg-white/55'
+                  active ? theme.tabActive : theme.tabInactive
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className={active ? 'text-white/80 font-mono' : 'text-[#1E3A54] font-mono'}>
+                  <span className={active ? 'text-white/80 font-mono' : `${theme.heroBody} font-mono`}>
                     Komponen {meta.number}
                   </span>
                   <span
                     className={`font-mono tabular-nums font-medium ${
-                      active ? 'text-white/95' : pct >= 80 ? 'text-[#165B49]' : 'text-[#1E3A54]'
+                      active ? 'text-white/95' : pct >= 80 ? 'text-[#165B49]' : theme.heroBody
                     }`}
                   >
                     {pct}%
@@ -169,10 +171,10 @@ export function DocumentView({
         <section className="lg:col-span-7 rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4EAF1] pb-4">
             <div>
-              <p className="font-mono text-xs font-medium text-[#2878B5]">
-                Komponen {activeMeta.number} dari 05
+              <p className={`font-mono text-xs font-medium ${theme.accentText}`}>
+                Komponen {activeMeta.number} dari 05 · Mode {roleMeta.label}
               </p>
-              <h2 className="mt-0.5 font-display text-lg font-bold text-[#163A5F]">
+              <h2 className={`mt-0.5 font-display text-lg font-bold ${theme.headingText}`}>
                 {activeMeta.title}
               </h2>
               <p className="mt-1 text-xs text-[#718096]">{activeMeta.subtitle}</p>
@@ -191,32 +193,32 @@ export function DocumentView({
           {showExample && (
             <div className="rounded-xl border border-[#E4EAF1] bg-[#F5F8FC] p-4 space-y-2.5 text-xs">
               <p className="font-semibold text-[#163A5F]">
-                Ilustrasi Contoh Penulisan (Bukan Data Nyata)
+                Ilustrasi Contoh Penulisan — {roleMeta.label} ({roleMeta.example.subject})
               </p>
               {activeKey === 'latarBelakang' && (
                 <p className="leading-relaxed text-[#243447]">
-                  {ILLUSTRATION_EXAMPLES[0].latarBelakang}
+                  {roleMeta.example.latarBelakang}
                 </p>
               )}
               {activeKey === 'tujuan' && (
-                <p className="leading-relaxed text-[#243447]">{ILLUSTRATION_EXAMPLES[0].tujuan}</p>
+                <p className="leading-relaxed text-[#243447]">{roleMeta.example.tujuan}</p>
               )}
               {activeKey === 'prosesPelaksanaan' && (
                 <p className="leading-relaxed text-[#243447]">
-                  Ilustrasi contoh ({ILLUSTRATION_EXAMPLES[1].level}):{' '}
-                  {ILLUSTRATION_EXAMPLES[1].prosesRingkas}
+                  Ilustrasi contoh ({roleMeta.example.level}):{' '}
+                  {roleMeta.example.prosesRingkas}
                 </p>
               )}
               {activeKey === 'hasilDampak' && (
                 <p className="leading-relaxed text-[#243447]">
-                  Ilustrasi contoh ({ILLUSTRATION_EXAMPLES[1].level}):{' '}
-                  {ILLUSTRATION_EXAMPLES[1].hasilCatatan}
+                  Ilustrasi contoh ({roleMeta.example.level}):{' '}
+                  {roleMeta.example.hasilCatatan}
                 </p>
               )}
               {activeKey === 'buktiPendukung' && (
                 <p className="leading-relaxed text-[#243447]">
-                  Tautkan minimal satu bukti kondisi awal atau pelaksanaan dan satu bukti karya/hasil
-                  belajar siswa agar setiap klaim dalam dokumentasi Anda memiliki pijakan nyata.
+                  Tautkan minimal satu bukti kondisi awal atau pelaksanaan dan satu bukti hasil/capaian
+                  agar setiap klaim dalam dokumentasi Anda memiliki pijakan nyata.
                 </p>
               )}
             </div>
@@ -240,38 +242,29 @@ export function DocumentView({
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-lb-1"
-                  label="1. Bagaimana situasi awal kelas sebelum perubahan?"
-                />
+                <FieldLabel htmlFor="doc-lb-1" label={fields.lb1} />
                 <TextArea
                   id="doc-lb-1"
                   rows={3}
                   value={lb.situasiAwal}
                   onChange={(e) => onSaveSection('latarBelakang', { ...lb, situasiAwal: e.target.value })}
-                  placeholder="Ceritakan konteks kelas, jumlah/karakter siswa secara umum, dan pola pembelajaran sebelumnya..."
+                  placeholder={fields.lb1Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-lb-2"
-                  label="2. Masalah belajar spesifik apa yang dialami peserta didik?"
-                />
+                <FieldLabel htmlFor="doc-lb-2" label={fields.lb2} />
                 <TextArea
                   id="doc-lb-2"
                   rows={3}
                   value={lb.masalahSiswa}
                   onChange={(e) => onSaveSection('latarBelakang', { ...lb, masalahSiswa: e.target.value })}
-                  placeholder="Jelaskan kesulitan nyata yang tampak pada proses atau hasil belajar siswa..."
+                  placeholder={fields.lb2Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-lb-3"
-                  label="3. Mengapa Anda merasa perlu melakukan perubahan?"
-                />
+                <FieldLabel htmlFor="doc-lb-3" label={fields.lb3} />
                 <TextArea
                   id="doc-lb-3"
                   rows={3}
@@ -279,28 +272,25 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('latarBelakang', { ...lb, alasanPerubahan: e.target.value })
                   }
-                  placeholder="Apa urgensi atau kebutuhan siswa yang mendorong Anda mencoba pendekatan baru?"
+                  placeholder={fields.lb3Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-lb-4"
-                  label="4. Bukti awal apa yang menunjukkan masalah tersebut memang terjadi?"
-                />
+                <FieldLabel htmlFor="doc-lb-4" label={fields.lb4} />
                 <TextArea
                   id="doc-lb-4"
                   rows={2}
                   value={lb.buktiMasalah}
                   onChange={(e) => onSaveSection('latarBelakang', { ...lb, buktiMasalah: e.target.value })}
-                  placeholder="Misalnya: catatan pengamatan kelas, hasil kuis diagnostik, atau contoh tugas siswa sebelumnya..."
+                  placeholder={fields.lb4Ph}
                 />
               </div>
 
               <div>
                 <FieldLabel
                   htmlFor="doc-lb-5"
-                  label="Paragraf Narasi Utuh Latar Belakang (Opsional — untuk laporan)"
+                  label={fields.lb5}
                   hint="Gabungkan keempat poin di atas menjadi 1–2 paragraf cerita yang mengalir."
                 />
                 <TextArea
@@ -308,7 +298,7 @@ export function DocumentView({
                   rows={4}
                   value={lb.narasiUtuh}
                   onChange={(e) => onSaveSection('latarBelakang', { ...lb, narasiUtuh: e.target.value })}
-                  placeholder="Tulis paragraf latar belakang yang utuh dan siap dibaca guru lain..."
+                  placeholder={fields.lb5Ph}
                 />
               </div>
             </div>
@@ -332,25 +322,18 @@ export function DocumentView({
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-tj-1"
-                  label="1. Apa yang ingin Anda capai melalui praktik baik ini?"
-                  hint="Usahakan spesifik, realistis, dan terkait langsung dengan masalah di Latar Belakang."
-                />
+                <FieldLabel htmlFor="doc-tj-1" label={fields.tj1} hint={fields.tj1Hint} />
                 <TextArea
                   id="doc-tj-1"
                   rows={3}
                   value={tj.tujuanUtama}
                   onChange={(e) => onSaveSection('tujuan', { ...tj, tujuanUtama: e.target.value })}
-                  placeholder="Contoh: Membantu siswa kelas V mampu menjelaskan alasan pemilihan langkah penyelesaian soal cerita..."
+                  placeholder={fields.tj1Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-tj-2"
-                  label="2. Perilaku belajar atau hasil belajar apa yang diharapkan membaik?"
-                />
+                <FieldLabel htmlFor="doc-tj-2" label={fields.tj2} />
                 <TextArea
                   id="doc-tj-2"
                   rows={3}
@@ -358,15 +341,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('tujuan', { ...tj, perilakuAtauHasil: e.target.value })
                   }
-                  placeholder="Contoh: Keberanian bertanya saat diskusi kelompok, ketepatan menyusun argumen, atau ketertiban praktik..."
+                  placeholder={fields.tj2Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-tj-3"
-                  label="3. Bagaimana ketercapaian tujuan tersebut dapat diamati atau diukur?"
-                />
+                <FieldLabel htmlFor="doc-tj-3" label={fields.tj3} />
                 <TextArea
                   id="doc-tj-3"
                   rows={3}
@@ -374,21 +354,18 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('tujuan', { ...tj, indikatorKetercapaian: e.target.value })
                   }
-                  placeholder="Contoh: Terlihat melalui catatan observasi partisipasi, rubrik produk karya, dan hasil latihan mandiri..."
+                  placeholder={fields.tj3Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-tj-4"
-                  label="Rumusan Tujuan Ringkas (Untuk bagian inti laporan)"
-                />
+                <FieldLabel htmlFor="doc-tj-4" label={fields.tj4} />
                 <TextArea
                   id="doc-tj-4"
                   rows={3}
                   value={tj.narasiUtuh}
                   onChange={(e) => onSaveSection('tujuan', { ...tj, narasiUtuh: e.target.value })}
-                  placeholder="Tulis rumusan tujuan yang ringkas dan jelas..."
+                  placeholder={fields.tj4Ph}
                 />
               </div>
             </div>
@@ -399,10 +376,10 @@ export function DocumentView({
             <div className="space-y-6">
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-[#163A5F] border-b border-[#E4EAF1] pb-2">
-                  A. Tahap Persiapan
+                  {fields.ppGroupA}
                 </h3>
                 <div>
-                  <FieldLabel htmlFor="doc-pp-1" label="Perencanaan pembelajaran" />
+                  <FieldLabel htmlFor="doc-pp-1" label={fields.pp1} />
                   <TextArea
                     id="doc-pp-1"
                     rows={2}
@@ -413,12 +390,12 @@ export function DocumentView({
                         persiapanPerencanaan: e.target.value,
                       })
                     }
-                    placeholder="Bagaimana Anda merancang alur pertemuan, alokasi waktu, atau penyesuaian modul ajar?"
+                    placeholder={fields.pp1Ph}
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <FieldLabel htmlFor="doc-pp-2" label="Sumber belajar & media" />
+                    <FieldLabel htmlFor="doc-pp-2" label={fields.pp2} />
                     <TextArea
                       id="doc-pp-2"
                       rows={2}
@@ -429,11 +406,11 @@ export function DocumentView({
                           persiapanSumberBelajar: e.target.value,
                         })
                       }
-                      placeholder="Alat peraga, kartu soal, video, atau benda di sekitar..."
+                      placeholder={fields.pp2Ph}
                     />
                   </div>
                   <div>
-                    <FieldLabel htmlFor="doc-pp-3" label="Materi ajar & LKPD" />
+                    <FieldLabel htmlFor="doc-pp-3" label={fields.pp3} />
                     <TextArea
                       id="doc-pp-3"
                       rows={2}
@@ -444,12 +421,12 @@ export function DocumentView({
                           persiapanMateri: e.target.value,
                         })
                       }
-                      placeholder="Materi atau lembar panduan apa yang disiapkan?"
+                      placeholder={fields.pp3Ph}
                     />
                   </div>
                 </div>
                 <div>
-                  <FieldLabel htmlFor="doc-pp-4" label="Pengelompokan / pengaturan ruang siswa" />
+                  <FieldLabel htmlFor="doc-pp-4" label={fields.pp4} />
                   <TextArea
                     id="doc-pp-4"
                     rows={2}
@@ -460,17 +437,17 @@ export function DocumentView({
                         persiapanPengelompokan: e.target.value,
                       })
                     }
-                    placeholder="Misalnya: berpasangan, kelompok heterogen 4 orang, atau rotasi stasiun belajar..."
+                    placeholder={fields.pp4Ph}
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-[#163A5F] border-b border-[#E4EAF1] pb-2">
-                  B. Tahap Pelaksanaan (Ceritakan Secara Runtut)
+                  {fields.ppGroupB}
                 </h3>
                 <div>
-                  <FieldLabel htmlFor="doc-pp-5" label="Kegiatan awal / pembuka" />
+                  <FieldLabel htmlFor="doc-pp-5" label={fields.pp5} />
                   <TextArea
                     id="doc-pp-5"
                     rows={2}
@@ -478,11 +455,11 @@ export function DocumentView({
                     onChange={(e) =>
                       onSaveSection('prosesPelaksanaan', { ...pp, pelaksanaanAwal: e.target.value })
                     }
-                    placeholder="Bagaimana Anda membuka pembelajaran, memantik rasa ingin tahu, atau menyepakati aturan belajar?"
+                    placeholder={fields.pp5Ph}
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor="doc-pp-6" label="Kegiatan inti pembelajaran" />
+                  <FieldLabel htmlFor="doc-pp-6" label={fields.pp6} />
                   <TextArea
                     id="doc-pp-6"
                     rows={4}
@@ -490,11 +467,11 @@ export function DocumentView({
                     onChange={(e) =>
                       onSaveSection('prosesPelaksanaan', { ...pp, pelaksanaanInti: e.target.value })
                     }
-                    placeholder="Jelaskan langkah demi langkah kegiatan inti yang dilakukan siswa di kelas..."
+                    placeholder={fields.pp6Ph}
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor="doc-pp-7" label="Peran guru dan peran siswa" />
+                  <FieldLabel htmlFor="doc-pp-7" label={fields.pp7} />
                   <TextArea
                     id="doc-pp-7"
                     rows={2}
@@ -505,20 +482,17 @@ export function DocumentView({
                         peranGuruDanSiswa: e.target.value,
                       })
                     }
-                    placeholder="Apa yang dilakukan guru selama siswa beraktivitas, dan bagaimana siswa mengambil peran aktif?"
+                    placeholder={fields.pp7Ph}
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-[#163A5F] border-b border-[#E4EAF1] pb-2">
-                  C. Evaluasi dan Penyesuaian di Kelas
+                  {fields.ppGroupC}
                 </h3>
                 <div>
-                  <FieldLabel
-                    htmlFor="doc-pp-8"
-                    label="Apa yang sebenarnya terjadi selama pelaksanaan?"
-                  />
+                  <FieldLabel htmlFor="doc-pp-8" label={fields.pp8} />
                   <TextArea
                     id="doc-pp-8"
                     rows={2}
@@ -526,14 +500,11 @@ export function DocumentView({
                     onChange={(e) =>
                       onSaveSection('prosesPelaksanaan', { ...pp, evaluasiTerjadi: e.target.value })
                     }
-                    placeholder="Ceritakan dinamika nyata, termasuk hal yang berjalan lancar maupun hambatan mendadak..."
+                    placeholder={fields.pp8Ph}
                   />
                 </div>
                 <div>
-                  <FieldLabel
-                    htmlFor="doc-pp-9"
-                    label="Penyesuaian apa yang perlu Anda lakukan saat itu?"
-                  />
+                  <FieldLabel htmlFor="doc-pp-9" label={fields.pp9} />
                   <TextArea
                     id="doc-pp-9"
                     rows={2}
@@ -544,7 +515,7 @@ export function DocumentView({
                         penyesuaianDilakukan: e.target.value,
                       })
                     }
-                    placeholder="Contoh: menambah waktu diskusi, memberi contoh tambahan bagi kelompok tertentu, atau mengubah instruksi..."
+                    placeholder={fields.pp9Ph}
                   />
                 </div>
               </div>
@@ -560,7 +531,7 @@ export function DocumentView({
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-1" label="1. Hasil pembelajaran langsung yang terlihat" />
+                <FieldLabel htmlFor="doc-hd-1" label={fields.hd1} />
                 <TextArea
                   id="doc-hd-1"
                   rows={2}
@@ -568,12 +539,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, hasilLangsung: e.target.value })
                   }
-                  placeholder="Hasil asesmen, ketuntasan tugas, atau capaian langsung yang terjadi setelah praktik diterapkan..."
+                  placeholder={fields.hd1Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-2" label="2. Perubahan partisipasi siswa" />
+                <FieldLabel htmlFor="doc-hd-2" label={fields.hd2} />
                 <TextArea
                   id="doc-hd-2"
                   rows={2}
@@ -581,12 +552,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, perubahanPartisipasi: e.target.value })
                   }
-                  placeholder="Bagaimana keaktifan bertanya, kerja sama, atau keterlibatan siswa dibandingkan sebelumnya?"
+                  placeholder={fields.hd2Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-3" label="3. Perubahan pemahaman siswa" />
+                <FieldLabel htmlFor="doc-hd-3" label={fields.hd3} />
                 <TextArea
                   id="doc-hd-3"
                   rows={2}
@@ -594,12 +565,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, perubahanPemahaman: e.target.value })
                   }
-                  placeholder="Konsep apa yang tampak lebih dipahami siswa, dan konsep mana yang masih perlu pendampingan?"
+                  placeholder={fields.hd3Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-4" label="4. Karya atau capaian nyata peserta didik" />
+                <FieldLabel htmlFor="doc-hd-4" label={fields.hd4} />
                 <TextArea
                   id="doc-hd-4"
                   rows={2}
@@ -607,12 +578,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, karyaAtauCapaianSiswa: e.target.value })
                   }
-                  placeholder="Jelaskan bentuk karya, proyek, tulisan, atau produk belajar siswa yang dihasilkan..."
+                  placeholder={fields.hd4Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-5" label="5. Catatan observasi guru" />
+                <FieldLabel htmlFor="doc-hd-5" label={fields.hd5} />
                 <TextArea
                   id="doc-hd-5"
                   rows={2}
@@ -620,12 +591,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, observasiGuru: e.target.value })
                   }
-                  placeholder="Pengamatan pribadi Anda terhadap suasana kelas dan respons siswa..."
+                  placeholder={fields.hd5Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor="doc-hd-6" label="6. Hasil atau dampak tak terduga (jika ada)" />
+                <FieldLabel htmlFor="doc-hd-6" label={fields.hd6} />
                 <TextArea
                   id="doc-hd-6"
                   rows={2}
@@ -633,7 +604,7 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('hasilDampak', { ...hd, dampakTakTerduga: e.target.value })
                   }
-                  placeholder="Apakah muncul dampak positif atau tantangan baru yang tidak Anda perkirakan sebelumnya?"
+                  placeholder={fields.hd6Ph}
                 />
               </div>
             </div>
@@ -654,7 +625,7 @@ export function DocumentView({
                 <button
                   type="button"
                   onClick={onNavigateEvidence}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#2878B5] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#21669a]"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium ${theme.accentBtn}`}
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
                   <span>Kelola / Unggah Bukti</span>
@@ -662,10 +633,7 @@ export function DocumentView({
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-bp-1"
-                  label="Ringkasan Keterkaitan Bukti dengan Dokumentasi"
-                />
+                <FieldLabel htmlFor="doc-bp-1" label={fields.bp1} />
                 <TextArea
                   id="doc-bp-1"
                   rows={3}
@@ -673,15 +641,12 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('buktiPendukung', { ...bp, ringkasanKeterkaitan: e.target.value })
                   }
-                  placeholder="Jelaskan bagaimana berkas bukti yang Anda lampirkan mendukung uraian di Latar Belakang, Proses, dan Hasil..."
+                  placeholder={fields.bp1Ph}
                 />
               </div>
 
               <div>
-                <FieldLabel
-                  htmlFor="doc-bp-2"
-                  label="Catatan Privasi & Persetujuan Foto/Karya Siswa"
-                />
+                <FieldLabel htmlFor="doc-bp-2" label={fields.bp2} />
                 <TextArea
                   id="doc-bp-2"
                   rows={2}
@@ -689,7 +654,7 @@ export function DocumentView({
                   onChange={(e) =>
                     onSaveSection('buktiPendukung', { ...bp, catatanPrivasiSiswa: e.target.value })
                   }
-                  placeholder="Contoh: Nama siswa pada lembar karya telah disamarkan dan foto kelas hanya digunakan untuk keperluan pelatihan..."
+                  placeholder={fields.bp2Ph}
                 />
               </div>
 
@@ -715,20 +680,13 @@ export function DocumentView({
                             </span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
-                            {(
-                              [
-                                { k: 'latarBelakang', label: 'Latar Belakang' },
-                                { k: 'tujuan', label: 'Tujuan' },
-                                { k: 'prosesPelaksanaan', label: 'Proses' },
-                                { k: 'hasilDampak', label: 'Hasil & Dampak' },
-                              ] as const
-                            ).map((item) => {
-                              const linked = (bp.evidenceLinks?.[item.k] || []).includes(ev.id);
+                            {linkableComponents.map((item) => {
+                              const linked = (bp.evidenceLinks?.[item.value] || []).includes(ev.id);
                               return (
                                 <button
-                                  key={item.k}
+                                  key={item.value}
                                   type="button"
-                                  onClick={() => toggleEvidenceLink(item.k, ev.id)}
+                                  onClick={() => toggleEvidenceLink(item.value, ev.id)}
                                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                     linked
                                       ? 'bg-[#258B70] text-white'
@@ -765,7 +723,7 @@ export function DocumentView({
                     const idx = SECTION_KEYS.indexOf(activeKey);
                     if (idx < SECTION_KEYS.length - 1) setActiveKey(SECTION_KEYS[idx + 1]);
                   }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#163A5F] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#1e4d7d]"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium ${theme.primaryBtn}`}
                 >
                   <span>Komponen Berikutnya</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -792,7 +750,7 @@ export function DocumentView({
               onClick={() => setRightPane('preview')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                 rightPane === 'preview'
-                  ? 'bg-[#163A5F] text-white'
+                  ? theme.tabActive
                   : 'text-[#718096] hover:text-[#243447]'
               }`}
             >
@@ -804,7 +762,7 @@ export function DocumentView({
               onClick={() => setRightPane('assistant')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                 rightPane === 'assistant'
-                  ? 'bg-[#163A5F] text-white'
+                  ? theme.tabActive
                   : 'text-[#718096] hover:text-[#243447]'
               }`}
             >
@@ -817,23 +775,27 @@ export function DocumentView({
             <div className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-5">
               <div className="border-b border-[#E4EAF1] pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#2878B5]">Pratinjau Langsung</span>
+                  <span className={`text-xs font-medium ${theme.accentText}`}>
+                    Pratinjau Langsung ({roleMeta.label})
+                  </span>
                   <FileText className="h-4 w-4 text-[#718096]" />
                 </div>
-                <h3 className="mt-1 font-display text-base font-bold text-[#163A5F]">
+                <h3 className={`mt-1 font-display text-base font-bold ${theme.headingText}`}>
                   {project.title}
                 </h3>
                 <p className="text-xs text-[#718096]">
                   {project.subject} · {project.educationalLevel}
                 </p>
                 <div className="mt-3">
-                  <ProgressBar value={progress.documentPercent} tone="teal" showLabel />
+                  <ProgressBar value={progress.documentPercent} tone={theme.progressTone} showLabel />
                 </div>
               </div>
 
               <div className="space-y-4 text-xs leading-relaxed text-[#243447] max-h-[600px] overflow-y-auto pr-1">
                 <div>
-                  <h4 className="font-semibold text-[#163A5F]">1. Latar Belakang</h4>
+                  <h4 className="font-semibold text-[#163A5F]">
+                    1. {roleMeta.sectionMeta.latarBelakang.title}
+                  </h4>
                   <p className="mt-1 whitespace-pre-line text-[#243447]">
                     {lb.narasiUtuh ||
                       [lb.situasiAwal, lb.masalahSiswa, lb.alasanPerubahan, lb.buktiMasalah]
@@ -845,7 +807,9 @@ export function DocumentView({
                 </div>
 
                 <div>
-                  <h4 className="font-semibold text-[#163A5F]">2. Tujuan</h4>
+                  <h4 className="font-semibold text-[#163A5F]">
+                    2. {roleMeta.sectionMeta.tujuan.title}
+                  </h4>
                   <p className="mt-1 whitespace-pre-line">
                     {tj.narasiUtuh ||
                       [tj.tujuanUtama, tj.perilakuAtauHasil, tj.indikatorKetercapaian]
@@ -857,7 +821,9 @@ export function DocumentView({
                 </div>
 
                 <div>
-                  <h4 className="font-semibold text-[#163A5F]">3. Proses Pelaksanaan</h4>
+                  <h4 className="font-semibold text-[#163A5F]">
+                    3. {roleMeta.sectionMeta.prosesPelaksanaan.title}
+                  </h4>
                   <p className="mt-1 whitespace-pre-line">
                     {[
                       pp.persiapanPerencanaan,
@@ -871,7 +837,9 @@ export function DocumentView({
                 </div>
 
                 <div>
-                  <h4 className="font-semibold text-[#163A5F]">4. Hasil dan Dampak</h4>
+                  <h4 className="font-semibold text-[#163A5F]">
+                    4. {roleMeta.sectionMeta.hasilDampak.title}
+                  </h4>
                   <p className="mt-1 whitespace-pre-line">
                     {[
                       hd.hasilLangsung,
@@ -886,7 +854,7 @@ export function DocumentView({
 
                 <div>
                   <h4 className="font-semibold text-[#163A5F]">
-                    5. Bukti Pendukung ({evidence.length} berkas)
+                    5. {roleMeta.sectionMeta.buktiPendukung.title} ({evidence.length} berkas)
                   </h4>
                   {evidence.length > 0 ? (
                     <ul className="mt-1 list-disc pl-4 space-y-1 text-[#718096]">

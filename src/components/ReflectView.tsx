@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, FilePlus2 } from 'lucide-react';
-import type { ReflectionRecord } from '../types/praktika';
+import { getRoleConfig } from '../services/roleConfig';
+import type { ReflectionRecord, UserRole } from '../types/praktika';
 import { FieldLabel, TextArea } from './ui';
 
 interface ReflectViewProps {
+  role?: UserRole;
   reflection: ReflectionRecord;
   onSaveReflection: (updated: ReflectionRecord) => void;
   onInsertToDocumentation: (selected: {
@@ -14,6 +16,7 @@ interface ReflectViewProps {
 }
 
 export function ReflectView({
+  role,
   reflection,
   onSaveReflection,
   onInsertToDocumentation,
@@ -23,6 +26,10 @@ export function ReflectView({
   const [includeChallenge, setIncludeChallenge] = useState(true);
   const [includeImpact, setIncludeImpact] = useState(true);
   const [inserting, setInserting] = useState(false);
+
+  const roleMeta = getRoleConfig(role);
+  const refCopy = roleMeta.reflection;
+  const theme = roleMeta.theme;
 
   const update = (patch: Partial<ReflectionRecord>) => {
     onSaveReflection({ ...reflection, ...patch });
@@ -36,7 +43,7 @@ export function ReflectView({
         hasilParts.push(`Perubahan positif yang teramati: ${reflection.positiveChanges.trim()}`);
       }
       if (includeImpact && reflection.studentImpact.trim()) {
-        hasilParts.push(`Dampak bagi peserta didik: ${reflection.studentImpact.trim()}`);
+        hasilParts.push(`Dampak utama yang teramati: ${reflection.studentImpact.trim()}`);
       }
       if (includeImpact && reflection.unexpectedOutcomes.trim()) {
         hasilParts.push(`Temuan tak terduga: ${reflection.unexpectedOutcomes.trim()}`);
@@ -62,16 +69,15 @@ export function ReflectView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] p-6">
-        <p className="text-xs font-semibold text-[#163A5F]">
-          Modul 04 · Hari 3 Pelatihan · Kerangka APA? — LALU APA? — SELANJUTNYA?
+      <div className={`rounded-xl border p-6 transition-colors ${theme.heroBox}`}>
+        <p className={`text-xs font-semibold ${theme.heroKicker}`}>
+          Modul 04 · Kerangka APA? — LALU APA? — SELANJUTNYA? ({roleMeta.label})
         </p>
-        <h2 className="mt-1 font-display text-xl font-bold text-[#163A5F]">
-          Studio Refleksi Pembelajaran
+        <h2 className={`mt-1 font-display text-xl font-bold ${theme.heroTitle}`}>
+          Studio Refleksi Praktik Baik
         </h2>
-        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#1E3A54]">
-          Refleksi yang jujur tidak hanya menampilkan hal yang berhasil, tetapi juga menelaah
-          kendala dan pelajaran yang muncul agar praktik baik terus berkembang.
+        <p className={`mt-1.5 max-w-3xl text-sm leading-relaxed ${theme.heroBody}`}>
+          {refCopy.introDesc}
         </p>
       </div>
 
@@ -85,17 +91,17 @@ export function ReflectView({
               <h3 className="text-base font-semibold text-[#163A5F]">Keberhasilan</h3>
             </div>
             <div>
-              <FieldLabel htmlFor="ref-a1" label="Apa yang berjalan dengan baik?" />
+              <FieldLabel htmlFor="ref-a1" label={refCopy.a1} />
               <TextArea
                 id="ref-a1"
                 rows={2}
                 value={reflection.whatWorkedWell}
                 onChange={(e) => update({ whatWorkedWell: e.target.value })}
-                placeholder="Ceritakan momen atau tahapan yang berjalan efektif di kelas..."
+                placeholder={refCopy.a1Ph}
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-a2" label="Aktivitas mana yang paling efektif bagi siswa?" />
+              <FieldLabel htmlFor="ref-a2" label={refCopy.a2} />
               <TextArea
                 id="ref-a2"
                 rows={2}
@@ -104,7 +110,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-a3" label="Perubahan positif apa yang Anda amati?" />
+              <FieldLabel htmlFor="ref-a3" label={refCopy.a3} />
               <TextArea
                 id="ref-a3"
                 rows={2}
@@ -121,17 +127,17 @@ export function ReflectView({
               <h3 className="text-base font-semibold text-[#163A5F]">Kendala &amp; Tantangan</h3>
             </div>
             <div>
-              <FieldLabel htmlFor="ref-b1" label="Kendala apa yang Anda hadapi saat pelaksanaan?" />
+              <FieldLabel htmlFor="ref-b1" label={refCopy.b1} />
               <TextArea
                 id="ref-b1"
                 rows={2}
                 value={reflection.challengesEncountered}
                 onChange={(e) => update({ challengesEncountered: e.target.value })}
-                placeholder="Misalnya keterbatasan waktu, perbedaan kesiapan siswa, atau manajemen kelompok..."
+                placeholder={refCopy.b1Ph}
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-b2" label="Bagian mana yang tidak berjalan sesuai rencana?" />
+              <FieldLabel htmlFor="ref-b2" label={refCopy.b2} />
               <TextArea
                 id="ref-b2"
                 rows={2}
@@ -140,7 +146,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-b3" label="Faktor apa saja yang memengaruhi munculnya kendala tersebut?" />
+              <FieldLabel htmlFor="ref-b3" label={refCopy.b3} />
               <TextArea
                 id="ref-b3"
                 rows={2}
@@ -157,7 +163,7 @@ export function ReflectView({
               <h3 className="text-base font-semibold text-[#163A5F]">Dampak</h3>
             </div>
             <div>
-              <FieldLabel htmlFor="ref-c1" label="Apa yang berubah bagi peserta didik?" />
+              <FieldLabel htmlFor="ref-c1" label={refCopy.c1} />
               <TextArea
                 id="ref-c1"
                 rows={2}
@@ -166,7 +172,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-c2" label="Bukti apa yang mendukung pengamatan ini?" />
+              <FieldLabel htmlFor="ref-c2" label={refCopy.c2} />
               <TextArea
                 id="ref-c2"
                 rows={2}
@@ -175,7 +181,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-c3" label="Apakah ada hasil atau respons yang tidak terduga?" />
+              <FieldLabel htmlFor="ref-c3" label={refCopy.c3} />
               <TextArea
                 id="ref-c3"
                 rows={2}
@@ -189,10 +195,12 @@ export function ReflectView({
           <section className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-4">
             <div className="border-b border-[#E4EAF1] pb-3">
               <p className="text-xs font-medium text-[#258B70]">LALU APA? · Bagian D</p>
-              <h3 className="text-base font-semibold text-[#163A5F]">Pembelajaran Guru</h3>
+              <h3 className="text-base font-semibold text-[#163A5F]">
+                Pembelajaran {roleMeta.label}
+              </h3>
             </div>
             <div>
-              <FieldLabel htmlFor="ref-d1" label="Pelajaran terpenting apa yang Anda peroleh?" />
+              <FieldLabel htmlFor="ref-d1" label={refCopy.d1} />
               <TextArea
                 id="ref-d1"
                 rows={2}
@@ -201,10 +209,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel
-                htmlFor="ref-d2"
-                label="Jika mengulang praktik ini lagi, apa yang akan Anda lakukan secara berbeda?"
-              />
+              <FieldLabel htmlFor="ref-d2" label={refCopy.d2} />
               <TextArea
                 id="ref-d2"
                 rows={2}
@@ -221,7 +226,7 @@ export function ReflectView({
               <h3 className="text-base font-semibold text-[#163A5F]">Rencana Perbaikan</h3>
             </div>
             <div>
-              <FieldLabel htmlFor="ref-e1" label="Apa yang akan Anda perbaiki?" />
+              <FieldLabel htmlFor="ref-e1" label={refCopy.e1} />
               <TextArea
                 id="ref-e1"
                 rows={2}
@@ -230,7 +235,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-e2" label="Apa yang akan tetap Anda pertahankan?" />
+              <FieldLabel htmlFor="ref-e2" label={refCopy.e2} />
               <TextArea
                 id="ref-e2"
                 rows={2}
@@ -239,7 +244,7 @@ export function ReflectView({
               />
             </div>
             <div>
-              <FieldLabel htmlFor="ref-e3" label="Bagaimana Anda akan mengembangkan praktik ini lebih lanjut?" />
+              <FieldLabel htmlFor="ref-e3" label={refCopy.e3} />
               <TextArea
                 id="ref-e3"
                 rows={2}
@@ -253,38 +258,38 @@ export function ReflectView({
         {/* Right: Integrated Reflection Summary & Insert to Document */}
         <aside className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
           <div className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-4">
-            <h3 className="text-base font-semibold text-[#163A5F]">
+            <h3 className={`text-base font-semibold ${theme.headingText}`}>
               Ringkasan Refleksi Terintegrasi
             </h3>
-            <div className="space-y-3 text-xs leading-relaxed text-[#163A5F]">
-              <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3.5">
-                <p className="font-semibold text-[#163A5F]">APA? (Apa yang Terjadi)</p>
+            <div className={`space-y-3 text-xs leading-relaxed ${theme.heroTitle}`}>
+              <div className={`rounded-lg border p-3.5 ${theme.softBox}`}>
+                <p className={`font-semibold ${theme.heroTitle}`}>APA? (Apa yang Terjadi)</p>
                 <p className="mt-1">
                   {reflection.whatWorkedWell ||
                     reflection.challengesEncountered || (
-                      <span className="italic text-[#1E3A54]">
+                      <span className={`italic ${theme.heroBody}`}>
                         Isi Bagian A &amp; B untuk melihat ringkasan keberhasilan dan kendala.
                       </span>
                     )}
                 </p>
               </div>
-              <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3.5">
-                <p className="font-semibold text-[#163A5F]">LALU APA? (Makna &amp; Dampak)</p>
+              <div className={`rounded-lg border p-3.5 ${theme.softBox}`}>
+                <p className={`font-semibold ${theme.heroTitle}`}>LALU APA? (Makna &amp; Dampak)</p>
                 <p className="mt-1">
                   {reflection.keyLessons ||
                     reflection.studentImpact || (
-                      <span className="italic text-[#1E3A54]">
+                      <span className={`italic ${theme.heroBody}`}>
                         Isi Bagian C &amp; D untuk merangkum dampak dan pembelajaran utama.
                       </span>
                     )}
                 </p>
               </div>
-              <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-3.5">
-                <p className="font-semibold text-[#163A5F]">SELANJUTNYA? (Tindak Lanjut)</p>
+              <div className={`rounded-lg border p-3.5 ${theme.softBox}`}>
+                <p className={`font-semibold ${theme.heroTitle}`}>SELANJUTNYA? (Tindak Lanjut)</p>
                 <p className="mt-1">
                   {reflection.willImprove ||
                     reflection.willMaintain || (
-                      <span className="italic text-[#1E3A54]">
+                      <span className={`italic ${theme.heroBody}`}>
                         Isi Bagian E untuk menetapkan rencana perbaikan ke depan.
                       </span>
                     )}
@@ -330,7 +335,7 @@ export function ReflectView({
                 type="button"
                 disabled={inserting}
                 onClick={handleInsert}
-                className="flex w-full min-h-10 items-center justify-center gap-2 rounded-lg border border-[#2878B5] bg-white px-4 py-2 text-xs font-semibold text-[#2878B5] transition-colors hover:bg-[#2878B5]/5 disabled:opacity-50"
+                className={`flex w-full min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${theme.accentOutlineBtn}`}
               >
                 <FilePlus2 className="h-4 w-4" />
                 <span>{inserting ? 'Menyisipkan...' : 'Sisipkan Refleksi Terpilih ke Dokumen'}</span>
@@ -348,7 +353,7 @@ export function ReflectView({
               <button
                 type="button"
                 onClick={onProceedToShare}
-                className="flex w-full min-h-10 items-center justify-center gap-2 rounded-lg bg-[#163A5F] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e4d7d]"
+                className={`flex w-full min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${theme.primaryBtn}`}
               >
                 <span>Lanjut ke Studio Berbagi</span>
                 <ArrowRight className="h-4 w-4" />

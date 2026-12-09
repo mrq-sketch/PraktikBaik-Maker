@@ -19,11 +19,13 @@ import {
   formatDateTimeID,
   getLocalStorageStats,
 } from '../services/progressService';
+import { USER_ROLES, getRoleConfig } from '../services/roleConfig';
 import type {
   EducationalLevel,
   PracticeProject,
   ProgressSummary,
   TeacherProfile,
+  UserRole,
 } from '../types/praktika';
 import {
   ConfirmDialog,
@@ -45,6 +47,7 @@ interface PortfolioViewProps {
     title: string;
     subject: string;
     educationalLevel: EducationalLevel;
+    role?: UserRole;
   }) => Promise<void>;
   onRenameProject: (projectId: string, newTitle: string) => Promise<void>;
   onDuplicateProject: (projectId: string) => Promise<void>;
@@ -79,9 +82,15 @@ export function PortfolioView({
   const [filter, setFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [search, setSearch] = useState('');
   const [showNewForm, setShowNewForm] = useState(false);
+  const [newRole, setNewRole] = useState<UserRole>(profile.role || 'guru');
   const [newTitle, setNewTitle] = useState('');
   const [newSubject, setNewSubject] = useState(profile.subject);
   const [newLevel, setNewLevel] = useState<EducationalLevel>(profile.educationalLevel);
+
+  const newRoleMeta = getRoleConfig(newRole);
+  const profileRoleMeta = getRoleConfig(profile.role);
+  const activeProj = projects.find((p) => p.id === activeProjectId);
+  const activeTheme = getRoleConfig(activeProj?.role ?? profile.role).theme;
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -121,6 +130,7 @@ export function PortfolioView({
       title: newTitle.trim(),
       subject: newSubject.trim() || profile.subject,
       educationalLevel: newLevel,
+      role: newRole,
     });
     setNewTitle('');
     setShowNewForm(false);
@@ -129,12 +139,12 @@ export function PortfolioView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#8BB8DC] bg-[#A9CEEA] p-6">
+      <div className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6 transition-colors ${activeTheme.heroBox}`}>
         <div>
-          <h2 className="font-display text-xl font-bold text-[#163A5F]">
+          <h2 className={`font-display text-xl font-bold ${activeTheme.heroTitle}`}>
             Portofolio Praktik Baik Saya
           </h2>
-          <p className="mt-0.5 text-sm text-[#1E3A54]">
+          <p className={`mt-0.5 text-sm ${activeTheme.heroBody}`}>
             Kelola beberapa proyek dokumentasi, arsipkan proyek lama, dan cadangkan data lokal Anda.
           </p>
         </div>
@@ -142,7 +152,7 @@ export function PortfolioView({
         <button
           type="button"
           onClick={() => setShowNewForm((v) => !v)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#163A5F] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e4d7d] whitespace-nowrap shrink-0"
+          className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0 ${activeTheme.primaryBtn}`}
         >
           <FolderPlus className="h-4 w-4" />
           <span>Buat Proyek Baru</span>
@@ -155,7 +165,34 @@ export function PortfolioView({
           onSubmit={handleCreateSubmit}
           className="rounded-xl border border-[#E4EAF1] bg-white p-6 space-y-4"
         >
-          <h3 className="text-base font-semibold text-[#163A5F]">Tambah Proyek Praktik Baik Baru</h3>
+          <h3 className={`text-base font-semibold ${activeTheme.headingText}`}>Tambah Proyek Praktik Baik Baru</h3>
+          <div>
+            <FieldLabel htmlFor="new-proj-role" label="Peran / Struktur Praktik Baik" />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {USER_ROLES.map((r) => {
+                const active = newRole === r.id;
+                const rTheme = getRoleConfig(r.id).theme;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setNewRole(r.id)}
+                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      active
+                        ? `${rTheme.heroBox} ${rTheme.heroTitle}`
+                        : 'border-[#E4EAF1] bg-[#F5F8FC] text-[#243447] hover:bg-[#E8F2FA]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className={`h-2 w-2 rounded-full ${rTheme.roleDot}`} />
+                      <p className="font-semibold">{r.label}</p>
+                    </div>
+                    <p className="mt-0.5 text-[11px] opacity-80">{r.badgeDesc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-3">
               <FieldLabel htmlFor="new-proj-title" label="Judul Proyek" required />
@@ -164,15 +201,19 @@ export function PortfolioView({
                 required
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Contoh: Pojok Benda Konkret untuk Pemahaman Pecahan"
+                placeholder={newRoleMeta.profileLabels.firstTitlePlaceholder}
               />
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel htmlFor="new-proj-subj" label="Mata Pelajaran / Bidang" />
+              <FieldLabel
+                htmlFor="new-proj-subj"
+                label={newRoleMeta.profileLabels.subjectLabel}
+              />
               <TextInput
                 id="new-proj-subj"
                 value={newSubject}
                 onChange={(e) => setNewSubject(e.target.value)}
+                placeholder={newRoleMeta.profileLabels.subjectPlaceholder}
               />
             </div>
             <div>
@@ -224,7 +265,7 @@ export function PortfolioView({
               type="button"
               onClick={() => setFilter(tab.id)}
               className={`min-h-8 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                filter === tab.id ? 'bg-[#163A5F] text-white' : 'text-[#718096] hover:text-[#243447]'
+                filter === tab.id ? activeTheme.tabActive : 'text-[#718096] hover:text-[#243447]'
               }`}
             >
               {tab.label}
@@ -258,22 +299,30 @@ export function PortfolioView({
             const isCurrent = proj.id === activeProjectId;
             const prog = progressByProjectId[proj.id];
             const pct = prog?.overallPercent ?? 0;
+            const projRoleMeta = getRoleConfig(proj.role ?? profile.role);
+            const projTheme = projRoleMeta.theme;
 
             return (
               <div
                 key={proj.id}
                 className={`rounded-xl border bg-white p-5 flex flex-col justify-between space-y-4 ${
-                  isCurrent ? 'border-[#2878B5]' : 'border-[#E4EAF1]'
+                  isCurrent ? projTheme.activeCardBorder : 'border-[#E4EAF1]'
                 }`}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2 text-xs text-[#718096]">
-                    <span>
-                      {proj.subject} · {proj.educationalLevel}
-                      {isCurrent && (
-                        <span className="font-semibold text-[#258B70]"> · Sedang Dibuka</span>
-                      )}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${projTheme.badgePill}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${projTheme.roleDot}`} />
+                        {projRoleMeta.label}
+                      </span>
+                      <span>
+                        {proj.subject} · {proj.educationalLevel}
+                        {isCurrent && (
+                          <span className="font-semibold text-[#258B70]"> · Sedang Dibuka</span>
+                        )}
+                      </span>
+                    </div>
                     <span className="tabular-nums shrink-0">
                       {formatDateTimeID(proj.updatedAt)}
                     </span>
@@ -300,7 +349,7 @@ export function PortfolioView({
                       </button>
                     </div>
                   ) : (
-                    <h3 className="font-display text-base font-bold text-[#163A5F]">
+                    <h3 className={`font-display text-base font-bold ${projTheme.headingText}`}>
                       {proj.title}
                     </h3>
                   )}
@@ -310,7 +359,7 @@ export function PortfolioView({
                       <span>Kemajuan · {prog?.evidenceCount ?? 0} bukti</span>
                       <span className="font-mono tabular-nums">{pct}%</span>
                     </div>
-                    <ProgressBar value={pct} tone={pct >= 80 ? 'teal' : 'blue'} />
+                    <ProgressBar value={pct} tone={pct >= 80 ? 'teal' : projTheme.progressTone} />
                   </div>
                 </div>
 
@@ -321,7 +370,7 @@ export function PortfolioView({
                     className={`min-h-9 rounded-lg px-3.5 py-1.5 text-xs font-medium ${
                       isCurrent
                         ? 'bg-[#258B70] text-white'
-                        : 'bg-[#163A5F] text-white hover:bg-[#1e4d7d]'
+                        : projTheme.primaryBtn
                     }`}
                   >
                     {isCurrent ? 'Lanjutkan Proyek' : 'Buka Proyek'}
@@ -413,26 +462,26 @@ export function PortfolioView({
             onClick={onEditProfile}
             className="min-h-9 rounded-lg border border-[#E4EAF1] bg-white px-3.5 py-1.5 text-xs font-medium text-[#163A5F] hover:bg-[#F5F8FC]"
           >
-            Ubah Profil Guru
+            Ubah Profil ({profileRoleMeta.label})
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
-          <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-4">
-            <p className="text-[#1E3A54]">Jumlah Proyek</p>
-            <p className="mt-1 font-mono text-lg font-semibold text-[#163A5F] tabular-nums">
+          <div className={`rounded-lg border p-4 ${activeTheme.softBox}`}>
+            <p className={activeTheme.heroBody}>Jumlah Proyek</p>
+            <p className={`mt-1 font-mono text-lg font-semibold tabular-nums ${activeTheme.heroTitle}`}>
               {projects.length}
             </p>
           </div>
-          <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-4">
-            <p className="text-[#1E3A54]">Ukuran Berkas Bukti Lokal</p>
-            <p className="mt-1 font-mono text-lg font-semibold text-[#163A5F] tabular-nums">
+          <div className={`rounded-lg border p-4 ${activeTheme.softBox}`}>
+            <p className={activeTheme.heroBody}>Ukuran Berkas Bukti Lokal</p>
+            <p className={`mt-1 font-mono text-lg font-semibold tabular-nums ${activeTheme.heroTitle}`}>
               {formatBytes(storageInfo.evidenceBytes)}
             </p>
           </div>
-          <div className="rounded-lg bg-[#A9CEEA]/55 border border-[#8BB8DC]/60 p-4">
-            <p className="text-[#1E3A54]">Cadangan Terakhir</p>
-            <p className="mt-1 text-sm font-semibold text-[#163A5F] tabular-nums">
+          <div className={`rounded-lg border p-4 ${activeTheme.softBox}`}>
+            <p className={activeTheme.heroBody}>Cadangan Terakhir</p>
+            <p className={`mt-1 text-sm font-semibold tabular-nums ${activeTheme.heroTitle}`}>
               {lastBackupAt ? formatDateTimeID(lastBackupAt) : 'Belum pernah'}
             </p>
           </div>
@@ -443,7 +492,7 @@ export function PortfolioView({
             <button
               type="button"
               onClick={onExportAllJson}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#2878B5] px-4 py-2 text-xs font-medium text-white hover:bg-[#21669a]"
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium ${activeTheme.accentBtn}`}
             >
               <Download className="h-4 w-4" />
               <span>Ekspor Semua Data (JSON)</span>

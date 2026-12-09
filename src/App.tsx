@@ -14,6 +14,7 @@ import { EmptyStateCard, ToastContainer, type ToastItem } from './components/ui'
 import { createDefaultSettings, generateId } from './services/defaults';
 import { sanitizeFilename, triggerBlobDownload } from './services/exportService';
 import { calculateProjectProgress } from './services/progressService';
+import { getRoleConfig } from './services/roleConfig';
 import { storageService } from './services/storageService';
 import type {
   AppSettings,
@@ -32,6 +33,7 @@ import type {
   RelatedComponent,
   SaveState,
   TeacherProfile,
+  UserRole,
 } from './types/praktika';
 import { Compass } from 'lucide-react';
 
@@ -157,13 +159,15 @@ export default function App() {
     const savedProfile = await storageService.saveTeacherProfile(profInput);
     setProfile(savedProfile);
 
+    const roleMeta = getRoleConfig(profInput.role);
     const projectToCreate = initialProject ?? {
-      title: `Praktik Baik ${profInput.subject}`,
+      title: `${roleMeta.profileLabels.defaultProjectTitlePrefix} ${profInput.subject}`,
       subject: profInput.subject,
       educationalLevel: profInput.educationalLevel,
     };
     const created = await storageService.createProject({
       ...projectToCreate,
+      role: profInput.role ?? 'guru',
       isPrimary: true,
     });
     const nextSettings = await storageService.saveSettings({ activeProjectId: created.id });
@@ -370,13 +374,19 @@ export default function App() {
     title: string;
     subject: string;
     educationalLevel: EducationalLevel;
+    role?: UserRole;
   }) => {
+    const effectiveRole = params?.role ?? profile?.role ?? 'guru';
+    const roleMeta = getRoleConfig(effectiveRole);
     const proj = await storageService.createProject(
-      params ?? {
-        title: `Praktik Baik Baru (${projects.length + 1})`,
-        subject: profile?.subject || 'Mata Pelajaran Umum',
-        educationalLevel: profile?.educationalLevel || 'SD / MI',
-      }
+      params
+        ? { ...params, role: effectiveRole }
+        : {
+            title: `${roleMeta.profileLabels.defaultProjectTitlePrefix} (${projects.length + 1})`,
+            subject: profile?.subject || 'Umum',
+            educationalLevel: profile?.educationalLevel || 'SD / MI',
+            role: effectiveRole,
+          }
     );
     const nextSettings = await storageService.saveSettings({ activeProjectId: proj.id });
     setSettings(nextSettings);
@@ -591,6 +601,7 @@ export default function App() {
           (activeProject ? (
             <EvidenceView
               projectId={activeProject.id}
+              role={activeProject.role ?? profile.role}
               evidence={evidence}
               totalStorageBytes={totalEvidenceBytes}
               onUploadEvidence={handleUploadEvidence}
@@ -605,6 +616,7 @@ export default function App() {
           (activeProject && reflection ? (
             <ReflectView
               reflection={reflection}
+              role={activeProject.role ?? profile.role}
               onSaveReflection={handleSaveReflection}
               onInsertToDocumentation={handleInsertReflectionToDoc}
               onProceedToShare={() => handleNavigate('share')}
@@ -662,7 +674,16 @@ export default function App() {
         onSave={async (updates) => {
           const saved = await storageService.saveTeacherProfile(updates);
           setProfile(saved);
-          notify('success', 'Profil pendidik berhasil diperbarui.');
+          if (activeProject && updates.role && activeProject.role !== updates.role) {
+            const updatedProj = await storageService.updateProject({
+              ...activeProject,
+              role: updates.role,
+            });
+            setProjects((prev) =>
+              prev.map((p) => (p.id === updatedProj.id ? updatedProj : p))
+            );
+          }
+          notify('success', 'Profil berhasil diperbarui.');
         }}
       />
       <ToastContainer
